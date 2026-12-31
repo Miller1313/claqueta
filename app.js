@@ -1,13 +1,14 @@
 // Entrada de la web: qué pantalla se ve, ajustes, mis videos y administración.
 import { $, $$, crear, boton, memoria, almacen, avisar, fichaVideo } from './util.js';
 import { PROVEEDORES, ajustesIA, guardarIA, preguntar } from './ia.js';
-import { servidor, acceso, ponerAcceso, administrar } from './servidor.js';
+import { servidor, acceso, ponerAcceso, administrar, puedeGrabar } from './servidor.js';
+import { claveDueno, ponerClaveDueno } from './directo.js';
 import * as idea from './idea/vista.js';
 import * as promo from './promo.js';
 
 // La versión anterior guardaba aquí la clave de GitHub: ya no se usa. La de Gemini se conserva.
 const vieja = memoria.leer('conexion');
-if (vieja?.gemini) { const a = ajustesIA(); a.claves.gemini ||= vieja.gemini; guardarIA(a); memoria.guardar('conexion', { ...vieja, gemini: undefined }); }
+if (vieja?.gemini) { const a = ajustesIA(); a.claves.gemini ||= vieja.gemini; guardarIA(a); memoria.guardar('conexion', vieja.token ? { token: vieja.token } : null); }
 
 // ── Pantallas ───────────────────────────────────────────────────────────
 const TITULOS = { inicio: 'Claqueta', idea: 'Desde una idea', sistema: 'Promocionar un sistema', videos: 'Mis videos', ajustes: 'Ajustes', admin: 'Invitados' };
@@ -48,7 +49,7 @@ function pintarAjustes() {
   }));
   $('#primera').replaceChildren(...Object.entries(PROVEEDORES).map(([id, P]) => crear('option', { value: id, textContent: P.nombre, selected: id === a.primera })));
   $('#primera').onchange = (e) => guardarIA({ ...ajustesIA(), primera: e.target.value });
-  $('#invitacion').replaceChildren(crear('p', { className: 'nota', textContent: acceso() ? 'Tu invitación está activa: puedes promocionar sistemas.' : 'Para promocionar sistemas necesitas el enlace de invitación de quien te compartió Claqueta. Las ideas funcionan sin invitación.' }));
+  $('#invitacion').replaceChildren(crear('p', { className: 'nota', textContent: puedeGrabar() ? 'Ya puedes promocionar sistemas.' : 'Para promocionar sistemas necesitas el enlace de invitación de quien te compartió Claqueta. Las ideas funcionan sin invitación.' }));
 }
 
 // ── Mis videos ──────────────────────────────────────────────────────────
@@ -65,7 +66,7 @@ async function pintarVideos() {
   const caja = $('#videos'); caja.replaceChildren(crear('p', { className: 'nota', textContent: 'Buscando…' }));
   const locales = (await almacen.todos('videos').catch(() => [])).map((v) => ({ en: v.id, f: filaVideo({ nombre: v.nombre, detalle: `${fecha(new Date(v.id))}, animación de ${v.dur} s, guardado en este equipo`, ver: async () => v.blob, editar: v.proyecto && (async () => { await idea.reabrirIdea(v.proyecto); location.hash = 'idea'; }), borrar: () => almacen.borrar('videos', v.id) }) }));
   let nube = [], problema = null;
-  if (acceso()) try {
+  if (puedeGrabar()) try {
     nube = await Promise.all((await servidor.listar()).slice(0, 15).map(async (id) => {
       const [e, p] = await Promise.all([servidor.estado(id).catch(() => null), servidor.proyecto(id).catch(() => ({}))]), m = id.match(/(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)$/), en = new Date(m[1], m[2] - 1, m[3], m[4], m[5], m[6]);
       return { en: +en, f: filaVideo({ nombre: p.nombre || 'Sin nombre', detalle: `${fecha(en)}, ${e?.listo ? `sistema, ${e.segundos} s` : e?.error ? 'no se completó' : `${e?.paso || 'en espera'}`}`, ver: e?.listo ? () => servidor.video(id) : null, editar: p.nombre && (async () => { await promo.reabrirSistema(id, p); location.hash = 'sistema'; }), borrar: () => servidor.borrar(id) }) };
@@ -78,9 +79,11 @@ async function pintarVideos() {
 // ── Invitados (solo el dueño, en #admin) ────────────────────────────────
 async function pintarAdmin(clave) {
   const caja = $('#admin'), k = typeof clave === 'string' ? clave : memoria.leer('dueno');
-  const token = memoria.leer('conexion')?.token;
-  const antigua = token ? crear('div', { className: 'grupo' }, crear('p', { className: 'nota', textContent: 'Este navegador todavía tiene la clave de GitHub de la versión anterior. Cópiala para ponerla en el servidor.' }), boton('Copiar clave de GitHub', () => navigator.clipboard.writeText(token).then(() => avisar('Clave copiada'))), boton('Ya la puse, bórrala de aquí', () => { memoria.guardar('conexion', null); pintarAdmin(); }, 'enlace')) : '';
-  const pedir = (m) => { const c = crear('input', { type: 'password', autocomplete: 'off' }); caja.replaceChildren(crear('h2', { textContent: 'Invitados' }), crear('label', {}, 'Contraseña del dueño', c), boton('Entrar', () => pintarAdmin(c.value.trim()), 'btn ancho'), m ? crear('p', { className: 'mal', textContent: m }) : '', antigua); };
+  const token = claveDueno(), campo = crear('input', { type: 'password', autocomplete: 'off', placeholder: 'github_pat_…' });
+  const antigua = crear('details', { open: !k }, crear('summary', { textContent: 'Usar solo yo, sin servidor' }), token
+    ? [crear('p', { className: 'bien', textContent: 'Este equipo ya puede promocionar sistemas con tu clave de GitHub.' }), boton('Copiar clave de GitHub', () => navigator.clipboard.writeText(token).then(() => avisar('Clave copiada'), () => avisar('No se pudo copiar'))), boton('Borrarla de este equipo', () => { ponerClaveDueno(null); pintarAdmin(); }, 'enlace')]
+    : [crear('p', { className: 'nota', textContent: 'Pega tu clave de GitHub con permiso «Contents: Read and write» en claqueta-videos. Se guarda solo en este equipo.' }), crear('label', {}, 'Clave de GitHub', campo), boton('Guardar', async () => { ponerClaveDueno(campo.value.trim()); if (acceso()) { avisar('Guardada'); return pintarAdmin(); } try { await servidor.listar(); avisar('Listo, ya puedes promocionar sistemas'); } catch (e) { ponerClaveDueno(null); avisar(e.message); } pintarAdmin(); }, 'btn ancho')]);
+  const pedir = (m) => { const c = crear('input', { type: 'password', autocomplete: 'off' }); caja.replaceChildren(crear('h2', { textContent: 'Invitados' }), crear('p', { className: 'nota', textContent: 'Para invitar a otras personas primero hay que crear el servidor de Cloudflare. Entra con la contraseña CLAVE_DUENO que pusiste allí.' }), crear('label', {}, 'Contraseña del dueño', c), boton('Entrar', () => pintarAdmin(c.value.trim()), 'btn ancho'), m ? crear('p', { className: 'mal', textContent: m }) : '', antigua); };
   if (!k) return pedir();
   const adm = administrar(k); let lista; try { lista = await adm.personas(); } catch (e) { if (e.estado === 401 || e.estado === 403) memoria.guardar('dueno', null); return pedir(e.estado === 401 || e.estado === 403 ? 'Esa contraseña no es correcta.' : e.message); }
   memoria.guardar('dueno', k); if (!acceso()) ponerAcceso(k);

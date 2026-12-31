@@ -2,9 +2,9 @@
 import { Muxer, ArrayBufferTarget } from '../lib/mp4-muxer.js';
 const FPS = 30;
 
-async function codecVideo(W, H) {
+async function codecVideo(W, H, tasa) {
   for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028', 'avc1.42001f']) {
-    const c = { codec, width: W, height: H, bitrate: 8_000_000, framerate: FPS, avc: { format: 'avc' } };
+    const c = { codec, width: W, height: H, bitrate: tasa, framerate: FPS, avc: { format: 'avc' } };
     try { if ((await VideoEncoder.isConfigSupported(c)).supported) return c; } catch { /* siguiente */ }
   }
   return null;
@@ -19,8 +19,9 @@ const remuestrear = (x, de, a) => { if (de === a) return x; const n = Math.floor
 
 export async function exportar({ animador, W, H, dur, audio, avance, cancelado }) {
   if (!globalThis.VideoEncoder || !globalThis.AudioEncoder) throw new Error('Este navegador no puede crear videos. Usa Chrome actualizado en Android o en la PC.');
-  let vc = await codecVideo(W, H), w = W, h = H;
-  if (!vc) { w = Math.round(W / 3) * 2; h = Math.round(H / 3) * 2; vc = await codecVideo(w, h); }
+  const tasa = dur > 60 ? 4_500_000 : dur > 30 ? 6_000_000 : 8_000_000;
+  let vc = await codecVideo(W, H, tasa), w = W, h = H;
+  if (!vc) { w = Math.round(W / 3) * 2; h = Math.round(H / 3) * 2; vc = await codecVideo(w, h, tasa); }
   const ac = await codecAudio();
   if (!vc || !ac) throw new Error('Este equipo no tiene el codificador de video necesario. Prueba con Chrome en otro teléfono o PC.');
   const mux = new Muxer({ target: new ArrayBufferTarget(), fastStart: 'in-memory', video: { codec: 'avc', width: w, height: h, frameRate: FPS }, audio: { codec: ac.codec === 'opus' ? 'opus' : 'aac', sampleRate: ac.sampleRate, numberOfChannels: 2 } });

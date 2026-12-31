@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' data: https://*.workers.dev https://generativelanguage.googleapis.com https://openrouter.ai https://api.deepseek.com https://api.anthropic.com https://api.openai.com; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; worker-src blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' data: https://*.workers.dev https://api.github.com https://generativelanguage.googleapis.com https://openrouter.ai https://api.deepseek.com https://api.anthropic.com https://api.openai.com; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#1c2a5e">
 <meta name="description" content="Crea videos animados desde una idea o promociona tu sistema">
@@ -44,10 +44,12 @@
     <h2>Cuéntame tu idea</h2>
     <textarea id="idea" rows="5" maxlength="1500" aria-label="Tu idea" placeholder="Un dinosaurio saltando de edificio en edificio, agarrando monedas, con música animada"></textarea>
     <div class="campo"><span>Formato</span><div class="opciones tres" id="iFormato" aria-label="Formato"></div></div>
-    <div class="campo"><span>Duración</span><div class="opciones tres" id="iDur" aria-label="Duración"></div></div>
+    <label>Estilo de dibujo<select id="iEstilo"></select></label>
+    <label>Duración<select id="iDur"></select></label>
+    <p id="durNota" class="nota"></p>
     <button class="btn crear ancho" id="crearIdea">Crear animación</button>
-    <button class="btn claro ancho" id="verEjemplo">Ver el ejemplo del dinosaurio</button>
     <p id="ideaNota" role="status" class="nota"></p>
+    <div class="campo"><span>Ejemplos, sin usar IA</span><div class="dobles"><button class="btn claro" id="verEjemplo">Dinosaurio</button><button class="btn claro" id="verEjemplo2">Avión</button></div></div>
   </div>
 
   <div id="taller" hidden>
@@ -68,6 +70,8 @@
       </section>
       <section data-panel="cambios" hidden>
         <label>¿Qué le cambiamos?<textarea id="cambio" rows="3" maxlength="800" placeholder="Que salte más alto y sea de noche"></textarea></label>
+        <label id="cParteCaja">¿En qué parte?<select id="cParte"></select></label>
+        <label>Cambiar el estilo<select id="cEstilo"></select></label>
         <button class="btn ancho" id="aplicarCambio">Aplicar cambio</button>
         <button class="btn claro ancho" id="deshacer" hidden>Deshacer el último cambio</button>
         <p id="cambioNota" role="status" class="nota"></p>
@@ -148,7 +152,7 @@
 
       <section data-hoja="3" hidden>
         <h2>Estilo</h2>
-        <div class="opciones tres" id="estilo" aria-label="Estilo del video"></div>
+        <div class="opciones" id="estilo" aria-label="Estilo del video"></div>
         <div class="campo"><span>Color de la marca</span><span class="color"><input type="color" id="color" aria-label="Color de la marca"><output id="colorTexto"></output></span></div>
         <div class="campo"><span>Logo</span><button class="btn claro" id="elegirLogo">Elegir logo</button><button class="enlace" id="quitarLogo" hidden>Quitar logo</button></div>
         <div class="campo"><span>Formato</span><div class="opciones" id="formato" aria-label="Formato"></div></div>

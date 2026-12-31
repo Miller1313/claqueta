@@ -1,6 +1,15 @@
 // Medidas y tiempos del video. Lo usan la vista previa (navegador) y el motor (GitHub Actions).
 
-export const MAX_ESCENAS = { 15: 2, 30: 5, 60: 9 };
+export const MAX_ESCENAS = { 15: 2, 30: 5, 45: 7, 60: 9, 90: 14, 120: 18 };
+
+/** base: cómo se mueve. El color y la letra están en compositor.html. */
+export const ESTILOS = {
+  tecnologico: { nombre: 'Tecnológico', base: 'tecnologico' }, elegante: { nombre: 'Elegante', base: 'elegante' },
+  energico: { nombre: 'Enérgico', base: 'energico' }, minimalista: { nombre: 'Minimalista', base: 'elegante' },
+  neon: { nombre: 'Neón', base: 'tecnologico' }, corporativo: { nombre: 'Corporativo', base: 'elegante' },
+  retro: { nombre: 'Retro', base: 'energico' }, pastel: { nombre: 'Pastel', base: 'elegante' },
+  fiesta: { nombre: 'Fiesta', base: 'energico' }, navidad: { nombre: 'Navidad', base: 'elegante' },
+};
 
 /** Tamaño del video y de la pantalla que se graba. */
 export function medidas(formato, pantalla) {
@@ -14,8 +23,8 @@ export function medidas(formato, pantalla) {
 
 /** Reparte la duración entre las partes. clips[i].dur es lo que duró la grabación de la escena i. */
 export function planificar(p, clips = []) {
-  const D = [15, 30, 60].includes(+p.duracion) ? +p.duracion : 30;
-  const f = D === 15 ? 0.8 : D === 30 ? 1 : 1.2;
+  const D = MAX_ESCENAS[+p.duracion] ? +p.duracion : 30;
+  const f = D === 15 ? 0.8 : D === 30 ? 1 : D <= 60 ? 1.2 : 1.35;
   const beneficios = (p.beneficios || []).filter((b) => b && b.trim()).slice(0, 4);
   const escenas = (p.escenas || []).slice(0, MAX_ESCENAS[D]);
   const partes = [];

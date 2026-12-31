@@ -8,6 +8,7 @@
 @font-face { font-family: Newsreader; src: url(../fuentes/newsreader.woff2) format('woff2'); font-weight: 200 800; }
 @font-face { font-family: Sora; src: url(../fuentes/sora.woff2) format('woff2'); font-weight: 100 800; }
 @font-face { font-family: Instrument; src: url(../fuentes/instrument.woff2) format('woff2'); font-weight: 400 700; font-stretch: 75% 100%; }
+@font-face { font-family: Fredoka; src: url(../fuentes/fredoka.woff2) format('woff2'); font-weight: 300 700; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { overflow: hidden; background: #000; }
 #lienzo { position: relative; overflow: hidden; background: var(--fondo); color: var(--tinta); }
@@ -65,12 +66,50 @@ html, body { overflow: hidden; background: #000; }
 .energico .parte.a .logo, .energico .parte.a .boton { background: var(--sobre); color: var(--marca); }
 .energico .boton { border-radius: 14px; font-stretch: 112%; font-weight: 800; }
 .energico .lista li { font-weight: 750; font-size: 62px; }
+
+/* Minimalista */
+.minimalista { --display: Archivo, sans-serif; --cuerpo: Instrument, sans-serif; --fondo: #fff; --tinta: #101116; --sombra: rgb(0 0 0 / .16); }
+.minimalista .titulo { font-weight: 640; font-stretch: 100%; letter-spacing: -.04em; } .minimalista .raya { left: 0; bottom: 0; width: 100%; background: var(--marca); }
+.minimalista .centro { align-items: flex-start; text-align: left; } .minimalista .boton { border-radius: 0; } .minimalista .logo { border-radius: 0; }
+
+/* Neón */
+.neon { --display: Sora, sans-serif; --fondo: #0a0614; --tinta: #fff; }
+.neon .tubo { border: 7px solid color-mix(in oklab, var(--marca) 60%, #fff); border-radius: 22%; box-shadow: 0 0 50px var(--marca), inset 0 0 50px var(--marca); }
+.neon .titulo { font-weight: 600; text-shadow: 0 0 12px color-mix(in oklab, var(--marca) 60%, #fff), 0 0 60px var(--marca), 0 0 130px var(--marca); } .neon .mascara { overflow: visible; }
+.neon .pal { text-shadow: inherit; } .neon .boton { background: #0a0614; color: #fff; border: 5px solid color-mix(in oklab, var(--marca) 50%, #fff); box-shadow: 0 0 60px var(--marca), inset 0 0 30px var(--marca); } .neon .lista svg { color: color-mix(in oklab, var(--marca) 55%, #fff); }
+
+/* Corporativo */
+.corporativo { --display: Sora, sans-serif; --cuerpo: Instrument, sans-serif; --fondo: color-mix(in oklab, var(--marca) 28%, #0b1530); --tinta: #fff; --sombra: rgb(0 0 0 / .45); }
+.corporativo .titulo { font-weight: 600; letter-spacing: -.035em; line-height: 1.08; } .corporativo .centro { align-items: flex-start; text-align: left; } .corporativo .boton { border-radius: 12px; background: #fff; color: color-mix(in oklab, var(--marca) 45%, #0b1530); }
+.corporativo .panel { right: -22%; top: -5%; width: 60%; height: 110%; background: var(--marca); opacity: .5; } .corporativo .panel.dos { right: auto; left: -46%; width: 54%; opacity: .18; } .corporativo .logo { border-radius: 24px; background: #fff; color: color-mix(in oklab, var(--marca) 45%, #0b1530); } .corporativo .logo.img { background: none; }
+
+/* Retro */
+.retro { --display: Archivo, sans-serif; --fondo: #f6dfb2; --tinta: #3b1f1a; --sombra: rgb(59 31 26 / .35); }
+.retro .parte.a, .retro .parte.b, .retro .parte.c { --fondo: #f6dfb2; --tinta: #3b1f1a; } .retro .parte.b { --fondo: #3b1f1a; --tinta: #f6dfb2; }
+.retro .titulo { font-weight: 900; font-stretch: 72%; text-transform: uppercase; letter-spacing: -.01em; line-height: .95; }
+.retro .sol { border-radius: 50%; } .retro .s1 { background: #3b1f1a; } .retro .s2 { background: var(--marca); } .retro .s3 { background: #e8622c; } .retro .s4 { background: #f2a03d; } .retro .s5 { background: #2f8f83; }
+.retro .parte.a .logo, .retro .parte.a .boton { background: var(--marca); color: var(--sobre); } .retro .parte.a .logo.img { background: none; } .retro .boton { border-radius: 0; }
+
+/* Pastel */
+.pastel { --display: Fredoka, sans-serif; --cuerpo: Fredoka, sans-serif; --fondo: color-mix(in oklab, var(--marca) 12%, #fffafd); --tinta: color-mix(in oklab, var(--marca) 35%, #2c2550); }
+.pastel .titulo { font-weight: 700; letter-spacing: -.01em; line-height: 1.04; } .pastel .texto { font-weight: 500; } .pastel .lista li { font-weight: 600; }
+.pastel .mancha { border-radius: 46% 54% 60% 40% / 52% 44% 56% 48%; } .pastel .m0 { background: #ffd9e6; } .pastel .m1 { background: #d6ecff; } .pastel .m2 { background: #fff0c2; } .pastel .m3 { background: #d5f5e3; }
+
+/* Fiesta */
+.fiesta { --display: Fredoka, sans-serif; --cuerpo: Fredoka, sans-serif; } .fiesta .titulo { font-weight: 700; letter-spacing: -.01em; line-height: 1.02; } .fiesta .texto { font-weight: 500; } .fiesta .lista li { font-weight: 600; }
+.fiesta .papelito { left: 0; top: 0; border-radius: 3px; } .fiesta .boton { border-radius: 999px; }
+
+/* Navidad */
+.navidad { --display: Newsreader, serif; --cuerpo: Fredoka, sans-serif; --fondo: #7d1420; --tinta: #fff6e6; --sombra: rgb(0 0 0 / .4); }
+.navidad .parte:nth-child(even) { --fondo: #12472f; } .navidad .titulo { font-weight: 600; } .navidad .texto { font-weight: 500; opacity: .92; } .navidad .lista li { font-weight: 500; }
+.navidad .copo { left: 0; top: 0; border-radius: 50%; opacity: .75; } .navidad .foco { width: 34px; height: 46px; border-radius: 50% 50% 50% 50% / 38% 38% 62% 62%; background: currentColor; box-shadow: 0 0 34px currentColor; }
+.navidad .boton { background: #ffd23f; color: #4a0d14; } .navidad .logo { background: #ffd23f; color: #7d1420; } .navidad .logo.img { background: none; }
 </style>
 </head>
 <body>
 <div id="lienzo"></div>
 <script type="module">
-import { medidas, planificar, ENTRADA } from './plan.js';
+import { medidas, planificar, ENTRADA, ESTILOS } from './plan.js';
 
 const lienzo = document.getElementById('lienzo');
 const el = (cls, padre, txt) => { const e = document.createElement('div'); e.className = cls; if (txt != null) e.textContent = txt; padre?.append(e); return e; };
@@ -94,15 +133,15 @@ function palabras(caja, texto) {
   const pals = [];
   texto.trim().split(/\s+/).forEach((w, i, todas) => {
     const s = document.createElement('span'); s.className = 'pal'; s.textContent = w;
-    if (P.estilo === 'tecnologico') { const m = document.createElement('span'); m.className = 'mascara'; m.append(s); caja.append(m); } else caja.append(s);
+    if (P.base === 'tecnologico') { const m = document.createElement('span'); m.className = 'mascara'; m.append(s); caja.append(m); } else caja.append(s);
     if (i < todas.length - 1) caja.append(' ');
     pals.push(s);
   });
   const paso = Math.min(0.09, 0.7 / pals.length);
   return (t) => pals.forEach((s, i) => {
     const x = p01(t, i * paso, i * paso + 0.5);
-    if (P.estilo === 'tecnologico') s.style.transform = `translateY(${(1 - sale(x)) * 115}%)`;
-    else if (P.estilo === 'energico') { s.style.opacity = x > 0.02 ? 1 : 0; s.style.transform = `scale(${0.4 + 0.6 * rebote(lim(x * 1.4))})`; }
+    if (P.base === 'tecnologico') s.style.transform = `translateY(${(1 - sale(x)) * 115}%)`;
+    else if (P.base === 'energico') { s.style.opacity = x > 0.02 ? 1 : 0; s.style.transform = `scale(${0.4 + 0.6 * rebote(lim(x * 1.4))})`; }
     else { s.style.opacity = suave(x); s.style.filter = x < 1 ? `blur(${(1 - x) * 14}px)` : 'none'; s.style.transform = `translateY(${(1 - sale(x)) * 26}px)`; }
   });
 }
@@ -113,14 +152,33 @@ function ajustar(e, max, min, alto) {
 }
 const entra = (e, x, y = 40) => { e.style.opacity = suave(x); e.style.transform = `translateY(${(1 - sale(x)) * y}px)`; };
 
+const azar = (i, s = 0) => { const x = Math.sin((i + 1) * 127.1 + (s + 1) * 311.7) * 43758.5453; return x - Math.floor(x); };
+/** Piezas que caen: nieve o confeti. */
+function lluvia(f, n, clase, colores) {
+  const l = Array.from({ length: n }, (_, i) => { const e = el(clase, f), d = 10 + azar(i, 3) * 20; e.style.width = d + 'px'; e.style.height = (clase === 'copo' ? d : d * 0.6) + 'px'; e.style.background = colores[i % colores.length]; return e; });
+  return (t) => l.forEach((e, i) => { const y = ((azar(i) * 1.1 + t * (0.05 + 0.07 * azar(i, 1))) % 1.1) - 0.05; e.style.transform = `translate(${azar(i, 2) * M.W + Math.sin(t * 1.4 + i) * 40}px, ${y * M.H}px) rotate(${clase === 'copo' ? 0 : t * 120 * (azar(i, 4) - 0.3) + i * 40}deg)`; });
+}
+const FONDOS = {
+  minimalista(f) { const r = el('raya', f); return () => { r.style.height = M.H * 0.012 + 'px'; }; },
+  neon(f) { const l = [0, 1, 2, 3].map(() => el('tubo', f)); return (t) => l.forEach((e, i) => { const s = M.W * (0.9 + i * 0.42) * (1 + 0.02 * Math.sin(t * 1.6 + i)); Object.assign(e.style, { width: s + 'px', height: s + 'px', left: M.W * (0.5 + 0.1 * Math.sin(t * 0.3)) - s / 2 + 'px', top: M.H * 0.62 - s / 2 + 'px', opacity: 0.75 - i * 0.16, transform: `rotate(${t * (i % 2 ? -9 : 7) + i * 20}deg)` }); }); },
+  corporativo(f) { const a = el('panel', f), b = el('panel dos', f); return (t) => { a.style.transform = `translateX(${-t * 5}px) skewX(-18deg)`; b.style.transform = `translateX(${t * 7}px) skewX(-18deg)`; }; },
+  retro(f) { const l = [5, 4, 3, 2, 1].map((n) => el('sol s' + n, f)); return (t) => l.forEach((e, i) => { const s = M.W * (0.4 + (4 - i) * 0.19) * (1 + 0.012 * Math.sin(t * 2 + i)); Object.assign(e.style, { width: s + 'px', height: s + 'px', left: M.W * 0.88 - s / 2 + 'px', top: M.H * 1.02 - s / 2 + 'px' }); }); },
+  pastel(f) { const l = [0, 1, 2, 3].map((n) => el('mancha m' + n, f)); return (t) => l.forEach((e, i) => { const s = Math.max(M.W, M.H) * (0.5 + 0.08 * i); Object.assign(e.style, { width: s + 'px', height: s * 0.92 + 'px', left: M.W * [0.05, 0.95, 0.1, 0.85][i] - s / 2 + 30 * Math.sin(t * 0.5 + i) + 'px', top: M.H * [0.08, 0.3, 0.72, 0.98][i] - s / 2 + 30 * Math.cos(t * 0.45 + i) + 'px', transform: `rotate(${t * 6 + i * 60}deg)` }); }); },
+  fiesta(f) { return lluvia(f, 60, 'papelito', ['#ffd23f', '#ff5c8a', '#35c9a5', '#5b8cff', '#ffffff']); },
+  navidad(f) {
+    const c = lluvia(f, 70, 'copo', ['#ffffff']), n = Math.round(M.W / 108), cable = el('cable', f), l = Array.from({ length: n + 1 }, (_, i) => { const e = el('foco', f); e.style.left = (i / n) * M.W - 17 + 'px'; e.style.top = 14 + 34 * Math.abs(Math.sin((i / n) * Math.PI * 3)) + 'px'; e.style.color = ['#ffd23f', '#ff5a4d', '#5be08a', '#6fb7ff'][i % 4]; return e; });
+    return (t) => { c(t); l.forEach((e, i) => { e.style.opacity = 0.45 + 0.55 * (Math.floor(t * 2.4 + i) % 2); }); };
+  },
+};
 function fondo(parte) {
   const f = el('fondo', parte);
-  if (P.estilo === 'elegante') {
+  if (FONDOS[P.estilo]) return FONDOS[P.estilo](f);
+  if (P.base === 'elegante') {
     const a = el('aro', f), b = el('aro', f);
     return (t) => { const g = M.W * 1.15;
       for (const [e, k, x, y] of [[a, 1, 0.72, 0.16], [b, 0.62, 0.12, 0.88]]) { const d = g * k * (1 + t * 0.006); Object.assign(e.style, { width: d + 'px', height: d + 'px', left: M.W * x - d / 2 + 'px', top: M.H * y - d / 2 + t * 5 + 'px' }); } };
   }
-  if (P.estilo === 'tecnologico') {
+  if (P.base === 'tecnologico') {
     const l = el('luz', f), m = el('malla', f);
     return (t) => { l.style.left = M.W * (0.55 + 0.16 * Math.sin(t * 0.5)) - 650 + 'px'; l.style.top = M.H * 0.3 - 650 + 60 * Math.cos(t * 0.4) + 'px'; m.style.transform = 'perspective(900px) rotateX(62deg)'; m.style.backgroundPositionY = (t * 90) % 120 + 'px'; };
   }
@@ -140,14 +198,14 @@ const crear = {
     if (P.logo) { l.classList.add('img'); const i = new Image(); i.src = P.logo; l.append(i); l._img = i; } else l.textContent = (P.nombre || '?').trim()[0]?.toUpperCase() || '?';
     const h = el('titulo', c); const an = palabras(h, P.nombre || 'Tu sistema'); ajustar(h, 150, 60, 420);
     const s = el('texto', c, P.lema || ''); ajustar(s, 56, 34, 260); s.style.lineHeight = 1.25;
-    return (t) => { const x = p01(t, 0.05, 0.6); l.style.opacity = suave(lim(x * 2)); l.style.transform = `scale(${P.estilo === 'energico' ? rebote(x) : 0.86 + 0.14 * sale(x)}) rotate(${P.estilo === 'energico' ? (1 - sale(x)) * -14 : 0}deg)`; an(t - 0.25); entra(s, p01(t, 0.7, 1.2)); };
+    return (t) => { const x = p01(t, 0.05, 0.6); l.style.opacity = suave(lim(x * 2)); l.style.transform = `scale(${P.base === 'energico' ? rebote(x) : 0.86 + 0.14 * sale(x)}) rotate(${P.base === 'energico' ? (1 - sale(x)) * -14 : 0}deg)`; an(t - 0.25); entra(s, p01(t, 0.7, 1.2)); };
   },
   escena(parte, x) {
     const e = P.escenas[x.i], c = clips[x.i];
     const izq = 80, V = M.vertical;
     const caja = el('bloque', parte);
     Object.assign(caja.style, V ? { left: izq + 'px', right: izq + 'px', top: '160px' } : { left: '100px', width: M.movil ? '900px' : '590px', top: 0, bottom: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' });
-    if (P.estilo === 'elegante' && V) caja.style.textAlign = 'center';
+    if (P.base === 'elegante' && V) caja.style.textAlign = 'center';
     const h = el('titulo', caja), an = palabras(h, e.titulo || ' ');
     ajustar(h, V ? 98 : M.movil ? 120 : 88, 44, V ? 230 : 520);
     const s = el('texto', caja, e.texto || ''); s.style.marginTop = '24px'; s.style.lineHeight = 1.28;
@@ -164,11 +222,11 @@ const crear = {
     return async (t, dur) => {
       an(t - 0.15); entra(s, p01(t, 0.5, 0.95), 24);
       const k = sale(p01(t, 0.05, 0.95)), giro = 1 - sale(p01(t, 0.05, 1.5));
-      a.style.transform = P.estilo === 'tecnologico'
+      a.style.transform = P.base === 'tecnologico'
         ? `perspective(2400px) translateY(${(1 - k) * 700}px) rotateX(${giro * 22}deg) rotateY(${(x.i % 2 ? -1 : 1) * (giro * 18 + 1.5 * Math.sin(t * 0.7))}deg)`
-        : P.estilo === 'energico' ? `translateY(${(1 - rebote(p01(t, 0.05, 0.75))) * 900}px) rotate(${(x.i % 2 ? 1 : -1) * giro * 8}deg)`
+        : P.base === 'energico' ? `translateY(${(1 - rebote(p01(t, 0.05, 0.75))) * 900}px) rotate(${(x.i % 2 ? 1 : -1) * giro * 8}deg)`
         : `translateY(${(1 - k) * 160}px) scale(${0.97 + 0.03 * p01(t, 0, dur)})`;
-      a.style.opacity = P.estilo === 'elegante' ? suave(p01(t, 0.05, 0.6)) : 1;
+      a.style.opacity = P.base === 'elegante' ? suave(p01(t, 0.05, 0.6)) : 1;
       await pantalla(g, cv, c, Math.max(0, (t - ENTRADA) * (x.ritmo || 1)), x.i);
     };
   },
@@ -234,13 +292,14 @@ function maqueta(g, W, H, t, i) {
 
 /** Prepara el video. Devuelve la duración. */
 window.montar = async (proyecto, grabaciones = []) => {
-  P = { ...proyecto, estilo: ['elegante', 'tecnologico', 'energico'].includes(proyecto.estilo) ? proyecto.estilo : 'tecnologico', color: /^#[0-9a-f]{6}$/i.test(proyecto.color || '') ? proyecto.color : '#3355ff' };
+  const estilo = ESTILOS[proyecto.estilo] ? proyecto.estilo : 'tecnologico';
+  P = { ...proyecto, estilo, base: ESTILOS[estilo].base, color: /^#[0-9a-f]{6}$/i.test(proyecto.color || '') ? proyecto.color : '#3355ff' };
   clips = grabaciones; M = medidas(P.formato, P.pantalla); plan = planificar(P, clips);
   for (const b of cache.values()) b.close(); cache.clear();
-  lienzo.replaceChildren(); lienzo.className = P.estilo;
+  lienzo.replaceChildren(); lienzo.className = `${P.base} ${P.estilo}`;
   Object.assign(lienzo.style, { width: M.W + 'px', height: M.H + 'px' });
   lienzo.style.setProperty('--marca', P.color); lienzo.style.setProperty('--sobre', luz(P.color) > 0.36 ? '#12131c' : '#fff');
-  await Promise.all(['500 80px Newsreader', '700 80px Sora', '400 40px Sora', '850 80px Archivo', '600 40px Instrument', '700 40px Instrument'].map((f) => document.fonts.load(f)));
+  await Promise.all(['500 80px Newsreader', '700 80px Sora', '400 40px Sora', '850 80px Archivo', '600 40px Instrument', '700 40px Instrument', '700 80px Fredoka', '500 40px Fredoka'].map((f) => document.fonts.load(f)));
   let n = 0;
   partes = plan.partes.map((x) => {
     const e = el('parte ' + (x.tipo === 'gancho' ? 'b' : x.tipo === 'marca' || x.tipo === 'cierre' ? 'a' : 'cba'[n++ % 3]), lienzo);
@@ -260,8 +319,8 @@ window.ir = async (t) => {
     x.e.style.display = activo ? '' : 'none';
     if (!activo) continue;
     const en = i ? p01(lt, 0, TR) : 1, out = sig ? p01(t, sig.t0, sig.t0 + TR) : 0;
-    if (P.estilo === 'energico') { x.e.style.transform = `translateX(${(1 - sale(en)) * 100 - sale(out) * 30}%)`; }
-    else if (P.estilo === 'tecnologico') { x.e.style.opacity = suave(lim(en * 2.2)); x.e.style.transform = `scale(${1.08 - 0.08 * sale(en)})`; }
+    if (P.base === 'energico') { x.e.style.transform = `translateX(${(1 - sale(en)) * 100 - sale(out) * 30}%)`; }
+    else if (P.base === 'tecnologico') { x.e.style.opacity = suave(lim(en * 2.2)); x.e.style.transform = `scale(${1.08 - 0.08 * sale(en)})`; }
     else x.e.style.opacity = suave(en);
     x.fo(t); await x.dib(lt, x.dur);
   }

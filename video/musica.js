@@ -120,9 +120,18 @@ function efectos(T, lista) {
 
 /** musica: { animo, bpm, melodia: [[nota MIDI, tiempos], ...] }. propia: { L, R } ya a 44100 Hz. */
 export function cancion({ dur, musica = {}, sonidos = [], propia = null }) {
+  const A0 = ANIMOS[musica.animo];
+  if (!propia && A0 && dur > 45) {
+    const bpm = Math.min(180, Math.max(60, +musica.bpm || A0.bpm)), largo = (240 / bpm) * (bpm > 110 ? 16 : 8), b = cancion({ dur: largo + 2, musica, crudo: true }), n = Math.round(largo * SR), N = Math.ceil(dur * SR), L = new Float32Array(N), R = new Float32Array(N);
+    for (let a = 0; a < N; a += n) { const m = Math.min(b.L.length, N - a); for (let i = 0; i < m; i++) { L[a + i] += b.L[i]; R[a + i] += b.R[i]; } }
+    return cancion({ dur, sonidos, propia: { L, R, nivel: 1 } });
+  }
+  return componer(...arguments);
+}
+function componer({ dur, musica = {}, sonidos = [], propia = null, crudo = false }) {
   const T = taller(dur), { N, L, R, poner, bombo, palma, plato, bajo, tecla, marimba, pulso, colchon, ruido } = T;
   const A = ANIMOS[musica.animo];
-  if (propia) { const n = Math.min(N, propia.L.length); for (let i = 0; i < n; i++) { L[i] = propia.L[i] * 0.75; R[i] = propia.R[i] * 0.75; } }
+  if (propia) { const v = propia.nivel ?? 0.75, n = Math.min(N, propia.L.length); for (let i = 0; i < n; i++) { L[i] = propia.L[i] * v; R[i] = propia.R[i] * v; } }
   else if (A) {
     const bpm = Math.min(180, Math.max(60, +musica.bpm || A.bpm)), q = 60 / bpm, compas = 4 * q;
     const esc = M7[A.modo], raiz = A.tono;
@@ -141,7 +150,7 @@ export function cancion({ dur, musica = {}, sonidos = [], propia = null }) {
       mel = forma.flatMap((f) => ritmo.map((d, i) => { const g = f[i]; return [raiz + 12 + (raiz < 56 ? 12 : 0) + esc[g % 5] + 12 * Math.floor(g / 5), d]; }));
     }
     for (let c = 0, t = 0; t < dur; c++, t += compas) {
-      const ac = acorde(c), fin = t + compas >= dur - 0.4;
+      const ac = acorde(c), fin = t + compas >= dur - 0.4 || (crudo && t >= dur - 2.1); if (crudo && t >= dur - 2.05) break;
       ac.forEach((m, i) => colchon(t, m, compas + 0.4, A.voz === 'cuerda' ? 0.07 : 0.035, [-0.5, 0.5, 0][i]));
       if (A.bateria === 'saltarina') for (let i = 0; i < 4; i++) { bajo(t + i * q, ac[i % 2 ? 2 : 0] - 24, q * 0.4, 0.3); ac.forEach((m) => tecla(t + (i + 0.5) * q, m + 12, 0.055)); if (!fin) { i % 2 ? palma(t + i * q, 0.22) : bombo(t + i * q, 0.6); plato(t + (i + 0.5) * q, 0.12); } }
       else if (A.bateria === 'recta') for (let i = 0; i < 8; i++) { bajo(t + i * q / 2, ac[0] - 12 + (i % 2 ? 12 : 0), q * 0.4, 0.24); pulso(t + i * q / 2, ac[i % 3] + 12, q / 2, 0.06, i % 2 ? 0.5 : -0.5); if (!fin) { if (i % 2 === 0) (i % 4 ? palma : bombo)(t + i * q / 2, i % 4 ? 0.24 : 0.7); plato(t + i * q / 2, 0.09); } }
@@ -149,9 +158,10 @@ export function cancion({ dur, musica = {}, sonidos = [], propia = null }) {
       else if (A.bateria === 'tambores') { bajo(t, ac[0] - 12, compas * 0.9, 0.3); if (!fin) [0, 0.75, 1.5, 2, 3, 3.5].forEach((x, i) => bombo(t + x * q, i % 3 ? 0.55 : 0.95)); }
       else { bajo(t, ac[0] - 12, compas * 0.8, 0.18); [0, 1, 2, 1, 2, 1].forEach((k, i) => tecla(t + i * compas / 6, ac[k] + 12, 0.08, i % 2 ? 0.4 : -0.4)); }
     }
-    for (let t = compas * (dur > 12 ? 1 : 0), i = 0; t < dur - 0.3; i++) { const [m, d] = mel[i % mel.length]; if (m) voz(t, m, Math.min(d * q * 0.92, dur - t)); t += d * q; }
+    for (let t = compas * (dur > 12 ? 1 : 0), i = 0; t < dur - (crudo ? 2.05 : 0.3); i++) { const [m, d] = mel[i % mel.length]; if (m) voz(t, m, Math.min(d * q * 0.92, dur - t)); t += d * q; }
     for (const s of sonidos) for (let i = Math.max(0, (s.t * SR) | 0); i < Math.min(N, (s.t + 0.15) * SR); i++) { L[i] *= 0.72; R[i] *= 0.72; }
   }
+  if (crudo) return T;
   efectos(T, sonidos);
   return cerrar(T);
 }

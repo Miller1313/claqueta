@@ -14,6 +14,15 @@ export function opciones(caja, ops, leer, elegir) {
   pintar(); return pintar;
 }
 
+export const reloj = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+/** Prepara la música en segundo plano para que la pantalla no se congele. */
+let obrero, turno = 0;
+export function enTaller(que, datos, comoWav) {
+  obrero ||= new Worker(new URL('video/obrero.js', import.meta.url), { type: 'module' }); const n = ++turno;
+  return new Promise((ok, mal) => { const oye = ({ data }) => { if (data.n !== n) return; fin(); data.error ? mal(new Error(data.error)) : ok(data.r); }, falla = () => { fin(); obrero = null; mal(new Error('No se pudo preparar la música.')); }, fin = () => { obrero?.removeEventListener('message', oye); obrero?.removeEventListener('error', falla); }; obrero.addEventListener('message', oye); obrero.addEventListener('error', falla); obrero.postMessage({ n, que, datos, comoWav }); });
+}
+
 let tAviso;
 export function avisar(t) { const a = $('#aviso'); a.textContent = t; a.classList.add('ver'); clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.remove('ver'), 3200); }
 

@@ -227,8 +227,8 @@ async function renderizar(nav, base, p, clips, M, plan) {
       const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 95 });
       if (!f.stdin.write(Buffer.from(data, 'base64'))) await Promise.race([new Promise((r) => f.stdin.once('drain', r)), f.fin]);
       hechos++;
-      const av = Math.floor((hechos / total) * 4);
-      if (av > aviso && av < 4) { aviso = av; estado('Armando el video', 38 + av * 13).catch(() => {}); }
+      const pasos = Math.max(4, Math.round(total / 300)), av = Math.floor((hechos / total) * pasos);
+      if (av > aviso && av < pasos) { aviso = av; estado('Armando el video', 38 + Math.round((av * 56) / pasos)).catch(() => {}); }
     }
     f.stdin.end(); await f.fin; await ctx.close();
     return salida;

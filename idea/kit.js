@@ -10,9 +10,15 @@
   const lim = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
   const TAU = Math.PI * 2;
   let lienzo, g, k, dibujar;
+  /** Vuelve al estado inicial del lienzo. borrar: además lo deja vacío. */
+  function neutro(borrar) {
+    for (let i = 0; i < 60; i++) g.restore(); g.setTransform(1, 0, 0, 1, 0, 0);
+    Object.assign(g, { globalAlpha: 1, globalCompositeOperation: 'source-over', filter: 'none', shadowBlur: 0, shadowColor: 'transparent', shadowOffsetX: 0, shadowOffsetY: 0, imageSmoothingEnabled: true, imageSmoothingQuality: 'high', lineWidth: 1, lineCap: 'butt', lineJoin: 'miter' }); g.setLineDash([]);
+    if (borrar) g.clearRect(0, 0, lienzo.width, lienzo.height); g.save();
+  }
 
   function crearKit({ W, H, dur, piezas }) {
-    const sonidos = []; let preparando = true;
+    const sonidos = []; let preparando = true, desfase = 0;
     const azar = (i, s = 0) => { const x = Math.sin((i + 1) * 127.1 + (s + 1) * 311.7) * 43758.5453; return x - Math.floor(x); };
     const k = {
       W, H, dur, g, t: 0, vertical: H > W,
@@ -23,7 +29,7 @@
       rebote: (t, a = 0, b = 1) => { const x = lim((t - a) / (b - a || 1e-6)); return x <= 0 ? 0 : x >= 1 ? 1 : 1 + 2.4 * (x - 1) ** 3 + 1.4 * (x - 1) ** 2; },
       onda: (t, vel = 1, amp = 1, fase = 0) => Math.sin(t * vel * TAU + fase) * amp,
       arco(t, t0, t1, p0, p1, altura) { const p = lim((t - t0) / (t1 - t0 || 1e-6)); return { x: k.lerp(p0.x, p1.x, p), y: k.lerp(p0.y, p1.y, p) - 4 * altura * p * (1 - p), p }; },
-      sonido(tipo, t) { if (preparando && t >= 0 && t < dur) sonidos.push({ tipo, t: +t }); },
+      sonido(tipo, t) { if (preparando && t >= 0 && t < k.dur) sonidos.push({ tipo, t: +t + desfase }); },
       tamano(id) { const b = piezas[id]?.[0]; return b ? { ancho: b.width, alto: b.height, proporcion: b.width / b.height } : { ancho: 100, alto: 100, proporcion: 1 }; },
 
       pieza(id, x, y, o = {}) {
@@ -112,12 +118,37 @@
       camara(o, fn) { g.save(); g.translate(W / 2, H / 2); g.scale(o.zoom ?? 1, o.zoom ?? 1); g.rotate(((o.giro || 0) * Math.PI) / 180); g.translate(-(o.x ?? W / 2), -(o.y ?? H / 2)); fn(); g.restore(); },
       temblor(t0, o = {}) { const t = k.t - t0, d = o.duracion ?? 0.5; if (t < 0 || t > d) return { x: 0, y: 0 }; const f = (o.fuerza ?? 1) * Math.min(W, H) * 0.02 * (1 - t / d); return { x: Math.sin(t * 90) * f, y: Math.cos(t * 77) * f }; },
 
+      /** Objetos que vienen de frente hacia la cámara, con profundidad: volar entre nubes, edificios o árboles. */
+      vuelo(id, o = {}) {
+        const n = Math.min(60, o.cantidad ?? 16), hz = o.horizonte ?? H * 0.5, cx = o.x ?? W / 2, d = (o.t ?? k.t) * (o.velocidad ?? 1) * 0.16, l = [];
+        for (let i = 0; i < n; i++) { const u = i / n + d, v = Math.floor(u), z = 1 - (u - v); l.push([z, i + v * n]); }
+        l.sort((a, b) => b[0] - a[0]).forEach(([z, i]) => {
+          const e = 1 / (0.06 + z * 1.5), lado = o.lados === false ? (azar(i, 30) - 0.5) * 2 : (i % 2 ? 1 : -1) * (0.55 + 0.75 * azar(i, 30)), x = cx + lado * W * (o.apertura ?? 0.16) * e, h = (o.alto ?? H * 0.12) * e * (0.7 + 0.6 * azar(i, 31));
+          const y = o.flota ? hz + (azar(i, 32) - 0.5) * 2 * H * 0.16 * e : hz + (o.suelo ?? H * 0.045) * e; if (x < -W * 1.5 || x > W * 2.5) return;
+          k.pieza(id, x, y, { alto: h, ancla: o.flota ? 'centro' : 'abajo', opacidad: lim((1 - z) * 5) * lim(z * 9), pose: i });
+        });
+      },
+      /** Une escenas: [[segundos, (k) => dibujar], ...]. Cada una tiene su propio tiempo desde 0. */
+      secuencia(lista, transiciones = []) {
+        const total = k.dur, copia = new OffscreenCanvas(W, H), cg = copia.getContext('2d'), D = 0.6; let t0 = 0;
+        const es = lista.map(([d, f]) => { const e = { t0, d }; desfase = t0; k.dur = d; e.dib = f(k); if (typeof e.dib !== 'function') e.dib = e.dib?.dibujar?.bind(e.dib); if (typeof e.dib !== 'function') throw new Error('Cada escena debe terminar con: return function dibujar(t) { ... }'); t0 += d; return e; });
+        desfase = 0; k.dur = total; es.slice(1).forEach((e) => k.sonido('viento', e.t0 - 0.2));
+        const pintar = (e, t) => { neutro(true); k.t = t; k.dur = e.d; e.dib(t); };
+        return function dibujar(t) {
+          let i = es.length - 1; while (i > 0 && t < es[i].t0) i--; const e = es[i], p = lim((t - e.t0) / D);
+          if (i && p < 1) { pintar(es[i - 1], es[i - 1].d - 0.001 + 0); cg.clearRect(0, 0, W, H); cg.drawImage(lienzo, 0, 0); }
+          pintar(e, t - e.t0);
+          if (i && p < 1) { neutro(); const q = k.suave(p), tr = transiciones[(i - 1) % (transiciones.length || 1)] || ['fundido', 'barrido', 'zoom'][(i - 1) % 3]; if (tr === 'barrido') g.drawImage(copia, -W * q, 0); else { g.globalAlpha = 1 - q; if (tr === 'zoom') { g.translate(W / 2, H / 2); g.scale(1 + q * 0.6, 1 + q * 0.6); g.translate(-W / 2, -H / 2); } g.drawImage(copia, 0, 0); } }
+          k.dur = total;
+        };
+      },
+
       /** Personaje que corre y salta de plataforma en plataforma recogiendo premios. */
       corredor(o = {}) {
         const hp = o.altoPersonaje ?? H * (k.vertical ? 0.15 : 0.26), wp = hp * k.tamano(o.personaje).proporcion, xp = o.xPersonaje ?? W * (k.vertical ? 0.34 : 0.28), v = o.velocidad ?? W * (k.vertical ? 0.62 : 0.4), tj = o.tiempoSalto ?? 0.8, hj = o.altoSalto ?? H * (k.vertical ? 0.13 : 0.24), sMin = o.sueloMin ?? H * 0.6, sMax = o.sueloMax ?? H * 0.78, m = wp * 0.42;
         const plats = [], premios = []; let t = -0.6;
-        for (let i = 0; t < dur + 2.5; i++) { const correr = (o.tiempoCarrera ?? 0.75) * (0.8 + 0.5 * azar(i, 20)), y = k.lerp(sMin, sMax, azar(i, 21)); plats.push({ i, llega: t, sale: t + correr, y, x0: v * t - m, x1: v * (t + correr) + m }); t += correr + tj; }
-        const fin = o.hasta ?? dur;
+        for (let i = 0; t < k.dur + 2.5; i++) { const correr = (o.tiempoCarrera ?? 0.75) * (0.8 + 0.5 * azar(i, 20)), y = k.lerp(sMin, sMax, azar(i, 21)); plats.push({ i, llega: t, sale: t + correr, y, x0: v * t - m, x1: v * (t + correr) + m }); t += correr + tj; }
+        const fin = o.hasta ?? k.dur;
         if (o.premio) plats.forEach((p, i) => { const s = plats[i + 1]; if (!s) return; const n = o.premiosPorSalto ?? 3; for (let j = 1; j <= n; j++) { const q = j / (n + 1), tt = p.sale + q * tj; premios.push({ t: tt, x: v * tt, y: k.lerp(p.y, s.y, q) - 4 * hj * q * (1 - q) - hp * 0.5 }); } premios.push({ t: (p.llega + p.sale) / 2, x: v * (p.llega + p.sale) / 2, y: p.y - hp * 0.5 }); });
         const vale = premios.filter((q) => q.t > 0.2 && q.t < fin - 0.1).sort((a, b) => a.t - b.t);
         plats.forEach((p) => { if (p.sale > 0 && p.sale < fin) k.sonido('salto', p.sale); }); vale.forEach((q) => k.sonido('moneda', q.t));
@@ -139,18 +170,29 @@
     return { k, sonidos, cerrar: () => { preparando = false; } };
   }
 
+  // Acabado de cada estilo, sobre el cuadro ya dibujado.
+  let aux, ag, grano;
+  function acabado(estilo, W, H, t) {
+    const limpiar = () => neutro(), copia = (w, h) => { aux ||= new OffscreenCanvas(w, h); if (aux.width !== w || aux.height !== h) { aux.width = w; aux.height = h; } ag = aux.getContext('2d'); ag.clearRect(0, 0, w, h); ag.imageSmoothingQuality = 'high'; ag.drawImage(lienzo, 0, 0, w, h); };
+    const papel = (fuerza, modo) => { if (!grano) { grano = new OffscreenCanvas(256, 256); const c = grano.getContext('2d'), im = c.createImageData(256, 256); let s = 9; for (let i = 0; i < im.data.length; i += 4) { s = (s * 16807) % 2147483647; const v = 110 + (s % 146); im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } c.putImageData(im, 0, 0); } g.globalCompositeOperation = modo; g.globalAlpha = fuerza; g.scale(2.4, 2.4); g.fillStyle = g.createPattern(grano, 'repeat'); g.fillRect(0, 0, W, H); };
+    if (estilo === 'pixel') { const q = Math.round(Math.min(W, H) / 154); copia(Math.round(W / q), Math.round(H / q)); limpiar(); g.imageSmoothingEnabled = false; g.drawImage(aux, 0, 0, W, H); }
+    else if (estilo === 'neon') { copia(Math.round(W / 14), Math.round(H / 14)); limpiar(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.55; g.imageSmoothingQuality = 'high'; g.drawImage(aux, 0, 0, W, H); }
+    else if (estilo === 'retro') { limpiar(); g.globalAlpha = 0.16; g.fillStyle = '#ff9a3d'; g.globalCompositeOperation = 'soft-light'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.14; g.fillStyle = '#000'; for (let y = (t * 40) % 6; y < H; y += 6) g.fillRect(0, y, W, 2); g.globalAlpha = 1; const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.max(W, H) * 0.7); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(20,5,30,.5)'); g.fillStyle = v; g.fillRect(0, 0, W, H); }
+    else if (estilo === 'papel' || estilo === 'acuarela') { limpiar(); papel(estilo === 'papel' ? 0.22 : 0.34, 'multiply'); limpiar(); papel(0.12, 'screen'); }
+    else if (estilo === 'pizarra') { limpiar(); papel(0.3, 'multiply'); }
+  }
+  let estilo, tam;
   const motivo = (e) => `${e?.message || e}${/<anonymous>|blob:/.test(e?.stack || '') ? ` (línea ${(+(e.stack.match(/:(\d+):\d+\)?(\n|$)/)?.[1] || 0) - self.__desde) || '?'})` : ''}`;
   self.addEventListener('message', async ({ data: d }) => {
     try {
       if (d.tipo === 'montar') {
         for (const [n, b, ops] of d.fuentes) { const f = new FontFace(n, b, ops); self.fonts.add(await f.load()); }
         lienzo = new OffscreenCanvas(d.W, d.H); g = lienzo.getContext('2d'); g.imageSmoothingQuality = 'high';
-        const c = crearKit(d); k = c.k; const r = self.__escena(k); dibujar = typeof r === 'function' ? r : r?.dibujar?.bind(r); c.cerrar();
+        estilo = d.estilo; tam = [d.W, d.H]; const c = crearKit(d); k = c.k; const r = self.__escena(k); dibujar = typeof r === 'function' ? r : r?.dibujar?.bind(r); c.cerrar();
         if (typeof dibujar !== 'function') throw new Error('El código debe terminar con: return function dibujar(t) { ... }');
         publicar({ tipo: 'listo', sonidos: c.sonidos });
       } else {
-        g.reset ? g.reset() : (g.setTransform(1, 0, 0, 1, 0, 0), (g.globalAlpha = 1), g.clearRect(0, 0, lienzo.width, lienzo.height));
-        g.imageSmoothingQuality = 'high'; k.t = d.t; dibujar(d.t); const b = lienzo.transferToImageBitmap(); publicar({ tipo: 'cuadro', b }, [b]);
+        neutro(true); k.t = d.t; dibujar(d.t); acabado(estilo, ...tam, d.t); const b = lienzo.transferToImageBitmap(); publicar({ tipo: 'cuadro', b }, [b]);
       }
     } catch (e) { publicar({ tipo: 'error', mensaje: motivo(e) }); }
   });

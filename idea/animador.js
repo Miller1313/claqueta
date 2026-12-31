@@ -9,6 +9,9 @@ const cargarRecursos = () => (recursos ||= Promise.all([
 
 export const TAMANOS = { vertical: [1080, 1920], horizontal: [1920, 1080], cuadrado: [1080, 1080] };
 
+/** Une el código de varias escenas en una sola animación. */
+export const unir = (escenas) => `return k.secuencia([\n${escenas.map((e) => `[${e.dur}, function (k) {\n${e.codigo}\n}]`).join(',\n')}\n]);`;
+
 /** Convierte el dibujo SVG de una pieza en imagen. */
 export async function dibujoAImagen(svg, max = 900) {
   const d = new DOMParser().parseFromString(svg, 'image/svg+xml'), s = d.documentElement;
@@ -33,14 +36,14 @@ export class Animador {
     this.#cola = r.catch(() => {}); return r;
   }
   /** piezas: { id: [ImageBitmap, ...] } */
-  async montar({ codigo, piezas, W, H, dur }) {
+  async montar({ codigo, piezas, W, H, dur, estilo }) {
     const [kit, fuentes] = await cargarRecursos(); this.cerrar();
     const antes = `${kit}\nself.__escena = function (k) { "use strict";\n`;
     const url = URL.createObjectURL(new Blob([antes.replace('self.__desde', String(antes.split('\n').length - 1)), codigo, '\n};'], { type: 'text/javascript' }));
     const w = (this.#w = new Worker(url)); this.#cola = Promise.resolve();
     w.onmessage = ({ data }) => { const e = this.#espera; this.#espera = null; if (this.#w !== w) return data.b?.close(); data.tipo === 'error' ? e?.mal(new Error(data.mensaje)) : e?.ok(data); };
     w.onerror = (ev) => { ev.preventDefault(); this.#espera?.mal(new Error(ev.message || 'El código tiene un error de escritura.')); this.#espera = null; };
-    try { this.sonidos = (await this.#pedir({ tipo: 'montar', W, H, dur, piezas, fuentes }, null, 15000)).sonidos; } finally { URL.revokeObjectURL(url); }
+    try { this.sonidos = (await this.#pedir({ tipo: 'montar', W, H, dur, estilo, piezas, fuentes }, null, 15000)).sonidos; } finally { URL.revokeObjectURL(url); }
     return this;
   }
   async cuadro(t) { return (await this.#pedir({ tipo: 'ir', t }, null, 8000)).b; }

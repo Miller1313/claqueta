@@ -8,7 +8,7 @@ const REPO = 'Miller1313/claqueta-videos';
 const ORIGEN = 'https://miller1313.github.io';
 const LIMITE_DIARIO = 8; // videos por invitado al día
 
-const PERMITIDO = /^(entrada\.zip|proyecto\.json|capturas\/[1-9]\.(png|jpe?g|webp|gif))$/;
+const PERMITIDO = /^(entrada\.zip|proyecto\.json|capturas\/\d{1,2}\.(png|jpe?g|webp|gif))$/;
 const LEIBLE = { 'estado.json': 'application/json', 'proyecto.json': 'application/json', 'video.mp4': 'video/mp4' };
 const IA = { deepseek: 'https://api.deepseek.com/chat/completions', openai: 'https://api.openai.com/v1/chat/completions' };
 
@@ -76,7 +76,7 @@ async function atender(req, env) {
     if (ruta.length === 1 && m === 'GET') return responder((await gj(env, 'GET', `/git/matching-refs/heads/${yo.prefijo}`)).map((r) => r.ref.replace('refs/heads/', '')).filter((id) => esMio(yo, id)).sort().reverse());
     if (ruta.length === 1 && m === 'POST') {
       const { archivos } = await req.json(), hojas = Object.entries(archivos || {});
-      if (!archivos?.['proyecto.json'] || hojas.length > 12 || hojas.some(([n, s]) => !PERMITIDO.test(n) || !/^[0-9a-f]{40}$/.test(s))) throw new Falla(400, 'El pedido no es válido.');
+      if (!archivos?.['proyecto.json'] || hojas.length > 24 || hojas.some(([n, s]) => !PERMITIDO.test(n) || !/^[0-9a-f]{40}$/.test(s))) throw new Falla(400, 'El pedido no es válido.');
       if (!yo.dueno) { const dia = hoy().slice(0, 10); await guardarPersonas(env, (d) => { if (d.uso?.dia !== dia) d.uso = { dia }; if ((d.uso[yo.id] || 0) >= LIMITE_DIARIO) throw new Falla(429, `Ya creaste ${LIMITE_DIARIO} videos hoy. Mañana puedes seguir.`); d.uso[yo.id] = (d.uso[yo.id] || 0) + 1; }); }
       const base = (await gj(env, 'GET', '/git/ref/heads/main')).object.sha, c0 = await gj(env, 'GET', `/git/commits/${base}`);
       const id = yo.prefijo + hoy().slice(0, 19).replace(/[-:]/g, '').replace('T', '-');

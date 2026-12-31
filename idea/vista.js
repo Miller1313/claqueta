@@ -1,20 +1,25 @@
 // Pantalla «Crear desde una idea».
-import { $, $$, crear, boton, opciones, almacen, avisar, fichaVideo, nombreArchivo } from '../util.js';
+import { $, $$, crear, boton, opciones, almacen, avisar, fichaVideo, nombreArchivo, reloj, enTaller } from '../util.js';
 import { hayIA } from '../ia.js';
-import { cancion, wav, NOMBRES_ANIMO } from '../video/musica.js';
+import { NOMBRES_ANIMO } from '../video/musica.js';
 import { Animador, dibujoAImagen, TAMANOS } from './animador.js';
 import { crearAnimacion } from './guionista.js';
 import { exportar } from './exportar.js';
 import { EJEMPLO } from './ejemplo.js';
+import { EJEMPLO2 } from './ejemplo2.js';
+import { ESTILOS_IDEA, DURACIONES, numEscenas } from './estilos.js';
 
-let nueva = { idea: '', formato: 'vertical', dur: 15 };
+let nueva = { idea: '', formato: 'vertical', dur: 15, estilo: 'caricatura' };
 let P = null;            // proyecto: ejemplo o respuesta de la IA + { fotos: { id: [{blob, fondo, circulo, voltear}] }, propia: Blob }
 let atras = null, ocupado = false, cancelar = null, tab = 'piezas';
 const anim = new Animador(), cine = $('#cine'), g = cine.getContext('2d'), sonido = new Audio();
 let listo = false, pista = null, corriendo = false, pos = 0, version = 0, abiertas = new Set();
 
 opciones($('#iFormato'), [['vertical', 'Vertical'], ['horizontal', 'Horizontal'], ['cuadrado', 'Cuadrado']], () => nueva.formato, (v) => { nueva.formato = v; });
-opciones($('#iDur'), [[10, '10 s'], [15, '15 s'], [30, '30 s']], () => nueva.dur, (v) => { nueva.dur = v; });
+const lista = (id, ops, v) => $(id).replaceChildren(...ops.map(([k, t]) => crear('option', { value: k, textContent: t, selected: k === v })));
+lista('#iDur', DURACIONES, 15); lista('#iEstilo', Object.entries(ESTILOS_IDEA).map(([k, e]) => [k, e.nombre]), 'caricatura');
+const notaDur = () => { const n = numEscenas(nueva.dur); $('#durNota').textContent = n > 1 ? `La IA lo arma en ${n} escenas, una por una. Puede tardar varios minutos y usa ${n + 1} consultas o más.` : ''; };
+$('#iDur').onchange = (e) => { nueva.dur = +e.target.value; notaDur(); }; $('#iEstilo').onchange = (e) => { nueva.estilo = e.target.value; };
 const pintarAnimo = opciones($('#iAnimo'), Object.entries(NOMBRES_ANIMO), () => (P?.propia ? '' : P?.musica.animo), (v) => { P.propia = null; if (P.musica.animo !== v) P.musica = { ...P.musica, animo: v, bpm: 0, melodia: [] }; notaCancion(); cambioSonido(); });
 
 const guardar = () => almacen.poner('varios', P, 'idea').catch((e) => avisar(e.message));
@@ -58,23 +63,24 @@ async function imagenes() {
 // ── Vista previa ────────────────────────────────────────────────────────
 async function montar(enPos) {
   const v = ++version; parar(); listo = false; const [W, H] = TAMANOS[P.formato]; cine.width = W; cine.height = H;
-  await anim.montar({ codigo: P.codigo, piezas: await imagenes(), W, H, dur: P.dur }); if (v !== version) return;
+  await anim.montar({ codigo: P.codigo, piezas: await imagenes(), W, H, dur: P.dur, estilo: P.estilo }); if (v !== version) return;
   listo = true; pista = null; pos = enPos ?? Math.min(pos, P.dur - 0.05); await mostrar();
 }
 const remontar = () => montar().catch((e) => { if (!/reemplazada/.test(e.message)) avisar(e.message); });
-async function mostrar() { if (!listo) return; const b = await anim.cuadro(Math.min(pos, P.dur - 0.001)); g.clearRect(0, 0, cine.width, cine.height); g.drawImage(b, 0, 0); b.close(); $('#iLinea').value = (pos / P.dur) * 1000; $('#iReloj').textContent = `0:${String(Math.floor(pos)).padStart(2, '0')}`; }
+async function mostrar() { if (!listo) return; const b = await anim.cuadro(Math.min(pos, P.dur - 0.001)); g.clearRect(0, 0, cine.width, cine.height); g.drawImage(b, 0, 0); b.close(); $('#iLinea').value = (pos / P.dur) * 1000; $('#iReloj').textContent = reloj(pos); }
 function parar() { corriendo = false; sonido.pause(); $('#iPlay').textContent = 'Reproducir'; }
 function cambioSonido() { pista = null; parar(); guardar(); }
 async function audio() {
   if (pista) return pista; let propia = null;
   if (P.propia) { const c = new OfflineAudioContext(2, 44100, 44100), b = await c.decodeAudioData(await P.propia.arrayBuffer()).catch(() => { throw new Error('No se pudo leer esa canción. Usa un MP3.'); }); propia = { L: b.getChannelData(0), R: b.getChannelData(b.numberOfChannels > 1 ? 1 : 0) }; }
-  return (pista = cancion({ dur: P.dur, musica: P.musica, sonidos: anim.sonidos, propia }));
+  return (pista = await enTaller('cancion', { dur: P.dur, musica: P.musica, sonidos: anim.sonidos, propia }));
 }
 $('#iPlay').onclick = async () => {
   if (corriendo) return parar(); if (!listo || ocupado) return;
-  corriendo = true; $('#iPlay').textContent = 'Pausar';
+  corriendo = true; $('#iPlay').textContent = 'Preparando…';
   try {
-    if (!pista) { await new Promise((r) => setTimeout(r, 30)); const w = wav(await audio()); if (sonido.src) URL.revokeObjectURL(sonido.src); sonido.src = URL.createObjectURL(new Blob([w], { type: 'audio/wav' })); }
+    if (!pista) { await audio(); const w = await enTaller('wav', pista, true); if (sonido.src) URL.revokeObjectURL(sonido.src); sonido.src = URL.createObjectURL(new Blob([w], { type: 'audio/wav' })); }
+    if (!corriendo) return; $('#iPlay').textContent = 'Pausar';
     if (pos > P.dur - 0.2) pos = 0; sonido.currentTime = pos; await sonido.play().catch(() => {});
     const t0 = performance.now() - pos * 1000;
     while (corriendo && listo) { pos = sonido.paused ? (performance.now() - t0) / 1000 : sonido.currentTime; if (pos >= P.dur - 0.05 || sonido.ended) { pos = P.dur - 0.05; await mostrar(); break; } await mostrar(); await new Promise(requestAnimationFrame); }
@@ -121,18 +127,18 @@ $('#fVarias').onchange = async (e) => {
 };
 
 // ── Pedir, cambiar y crear ──────────────────────────────────────────────
-function pintarTaller() { $('#pedir').hidden = !!P; $('#taller').hidden = !P; if (!P) return; $('#deshacer').hidden = !atras; pintarAnimo(); notaCancion(); pintarPiezas(); $('#iResultado').replaceChildren(); }
+function pintarTaller() { $('#pedir').hidden = !!P; $('#taller').hidden = !P; if (!P) return; $('#deshacer').hidden = !atras; lista('#cEstilo', [['', 'Dejar el mismo'], ...Object.entries(ESTILOS_IDEA).filter(([k]) => k !== (P.estilo || 'caricatura')).map(([k, e]) => [k, e.nombre])], ''); $('#cParteCaja').hidden = !P.escenas; if (P.escenas) lista('#cParte', [['', 'Todo el video'], ...P.escenas.map((e, i) => [i, `Escena ${i + 1}: ${e.que.slice(0, 60)}`])], ''); pintarAnimo(); notaCancion(); pintarPiezas(); $('#iResultado').replaceChildren(); }
 async function usar(p) { P = p; abiertas.clear(); pintarTaller(); guardar(); await montar(Math.min(1.6, p.dur * 0.3)); }
-const deEjemplo = () => ({ ...structuredClone(EJEMPLO), fotos: {}, propia: null });
-$('#verEjemplo').onclick = () => { atras = null; usar(deEjemplo()).then(() => scrollTo(0, 0)).catch((e) => decir($('#ideaNota'), e.message, true)); };
+const deEjemplo = (e) => ({ ...structuredClone(e), fotos: {}, propia: null });
+for (const [b, e] of [['#verEjemplo', EJEMPLO], ['#verEjemplo2', EJEMPLO2]]) $(b).onclick = () => { atras = null; usar(deEjemplo(e)).then(() => scrollTo(0, 0)).catch((e) => decir($('#ideaNota'), e.message, true)); };
 
 async function conIA(boton, nota, f) {
   if (ocupado) return; if (!hayIA()) { decir(nota, 'Falta la clave de una IA. '); nota.append(crear('a', { href: '#ajustes', textContent: 'Agrégala en Ajustes' }), ' (la de Gemini es gratis).'); return; }
-  ocupado = true; parar(); const texto = boton.textContent; const c = new AbortController(); boton.textContent = 'Cancelar'; const previo = boton.onclick; boton.onclick = () => c.abort(); const t0 = Date.now(); let paso = ''; const reloj = setInterval(() => decir(nota, `${paso} ${Math.round((Date.now() - t0) / 1000)} s`), 1000);
-  try { await f({ senal: c.signal, avisar: (t) => { paso = t; decir(nota, t); } }); decir(nota, ''); } catch (e) { decir(nota, c.signal.aborted ? 'Cancelado.' : e.message, !c.signal.aborted); } finally { clearInterval(reloj); ocupado = false; boton.textContent = texto; boton.onclick = previo; }
+  ocupado = true; parar(); const texto = boton.textContent; const c = new AbortController(); boton.textContent = 'Cancelar'; const previo = boton.onclick; boton.onclick = () => c.abort(); const t0 = Date.now(); let paso = ''; const cuenta = setInterval(() => decir(nota, `${paso} ${reloj((Date.now() - t0) / 1000)}`), 1000);
+  try { await f({ senal: c.signal, avisar: (t) => { paso = t; decir(nota, t); } }); decir(nota, ''); } catch (e) { decir(nota, c.signal.aborted ? 'Cancelado.' : e.message, !c.signal.aborted); } finally { clearInterval(cuenta); ocupado = false; boton.textContent = texto; boton.onclick = previo; }
 }
-$('#crearIdea').onclick = () => { const idea = $('#idea').value.trim(); if (idea.length < 8) return decir($('#ideaNota'), 'Escribe quién sale, qué hace y dónde.', true); conIA($('#crearIdea'), $('#ideaNota'), async (o) => { const r = await crearAnimacion({ idea, formato: nueva.formato, dur: nueva.dur, ...o }); atras = null; await usar({ ...r, idea, formato: nueva.formato, dur: nueva.dur, fotos: {}, propia: null }); scrollTo(0, 0); }); };
-$('#aplicarCambio').onclick = () => { const cambio = $('#cambio').value.trim(); if (!cambio) return decir($('#cambioNota'), 'Escribe qué quieres cambiar.', true); conIA($('#aplicarCambio'), $('#cambioNota'), async (o) => { const r = await crearAnimacion({ actual: P, cambio, formato: P.formato, dur: P.dur, ...o }); const antes = P; await usar({ ...P, ...r }); atras = antes; $('#deshacer').hidden = false; $('#cambio').value = ''; avisar('Cambio aplicado'); }); };
+$('#crearIdea').onclick = () => { const idea = $('#idea').value.trim(); if (idea.length < 8) return decir($('#ideaNota'), 'Escribe quién sale, qué hace y dónde.', true); conIA($('#crearIdea'), $('#ideaNota'), async (o) => { const r = await crearAnimacion({ idea, formato: nueva.formato, dur: nueva.dur, estilo: nueva.estilo, ...o }); atras = null; await usar({ ...r, idea, formato: nueva.formato, dur: nueva.dur, estilo: nueva.estilo, fotos: {}, propia: null }); scrollTo(0, 0); }); };
+$('#aplicarCambio').onclick = () => { const nuevo = $('#cEstilo').value, estilo = nuevo || P.estilo || 'caricatura', parte = !nuevo && P.escenas && $('#cParte').value !== '' ? +$('#cParte').value : null; const cambio = [nuevo && 'Redibuja TODAS las piezas y cambia los colores y fondos al estilo indicado arriba, sin cambiar la historia.', $('#cambio').value.trim()].filter(Boolean).join(' '); if (!cambio) return decir($('#cambioNota'), 'Escribe qué quieres cambiar o elige otro estilo.', true); conIA($('#aplicarCambio'), $('#cambioNota'), async (o) => { const r = await crearAnimacion({ actual: P, cambio, parte, estilo, formato: P.formato, dur: P.dur, ...o }); const antes = P; await usar({ ...P, ...r, estilo }); atras = antes; $('#deshacer').hidden = false; $('#cambio').value = ''; avisar('Cambio aplicado'); }); };
 $('#deshacer').onclick = () => { const p = atras; atras = null; usar(p).catch((e) => avisar(e.message)); };
 $('#otraIdea').onclick = () => { if (ocupado) return; parar(); anim.cerrar(); listo = false; P = null; atras = null; almacen.borrar('varios', 'idea').catch(() => {}); pintarTaller(); $('#idea').value = ''; decir($('#ideaNota'), ''); scrollTo(0, 0); };
 

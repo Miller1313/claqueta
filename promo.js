@@ -1,10 +1,9 @@
 // Pantalla «Promocionar un sistema».
 import { unzip, zip } from './lib/fflate.js';
-import { medidas, MAX_ESCENAS, planificar } from './video/plan.js';
-import { generar, wav } from './video/musica.js';
+import { medidas, MAX_ESCENAS, ESTILOS, planificar } from './video/plan.js';
 import { resumirCodigo, colorPrincipal, guionSimple, guionIA } from './analizar.js';
-import { $, $$, crear, memoria, boton, opciones, fichaVideo } from './util.js';
-import { servidor, acceso } from './servidor.js';
+import { $, $$, crear, memoria, boton, opciones, fichaVideo, reloj, enTaller } from './util.js';
+import { servidor, puedeGrabar } from './servidor.js';
 import { hayIA } from './ia.js';
 
 const LIMITE = 25 * 1024 * 1024;
@@ -25,9 +24,9 @@ $('#beneficios').addEventListener('input', (e) => { P.beneficios = e.target.valu
 
 const OPCIONES = {
   origen: [['archivos', 'Código'], ['enlace', 'Enlace'], ['capturas', 'Capturas']],
-  estilo: [['elegante', 'Elegante'], ['tecnologico', 'Tecnológico'], ['energico', 'Enérgico']],
+  estilo: Object.entries(ESTILOS).map(([k, e]) => [k, e.nombre]),
   formato: [['vertical', 'Vertical'], ['horizontal', 'Horizontal']],
-  duracion: [[15, '15 s'], [30, '30 s'], [60, '60 s']],
+  duracion: [[15, '15 s'], [30, '30 s'], [45, '45 s'], [60, '1 min'], [90, '1:30'], [120, '2 min']],
   musica: [['pulso', 'Pulso moderno'], ['fiesta', 'Ritmo alegre'], ['calma', 'Calma'], ['ninguna', 'Sin música']],
 };
 const repintar = Object.entries(OPCIONES).map(([k, ops]) => opciones($('#' + k), ops, () => P[k], (v) => { P[k] = v; pintarOpciones(); pintarEscenas(); guardar(); }));
@@ -104,11 +103,18 @@ async function cargar(lista) {
     usarArchivos(m);
   } catch (e) { errorCarga(e.message); }
 }
+let cargandoEjemplo = false;
+/** Al poner un sistema propio, los textos del ejemplo no deben quedarse. */
+function soltarEjemplo() {
+  if (!P.esEjemplo && P.gancho !== '¿Todavía anotas las ventas en un cuaderno?') return;
+  const { origen, enlace, estilo, color, logo, formato, duracion, musica, pantalla } = P; P = { ...structuredClone(VACIO), origen, enlace, estilo, color, logo, formato, duracion, musica, pantalla };
+}
+$('#enlace').addEventListener('change', () => { const n = P.nombre; soltarEjemplo(); if (n !== P.nombre) { archivos = null; pintarTodo(); guardar(); } });
 function usarArchivos(m) {
   const htmls = Object.keys(m).filter((n) => /\.html?$/i.test(n)).sort((a, b) => a.split('/').length - b.split('/').length || !/index\.html?$/i.test(a) - !/index\.html?$/i.test(b) || a.localeCompare(b));
   if (!htmls.length) { archivos = null; return errorCarga(Object.keys(m).some((n) => /\.php$/i.test(n)) ? 'Es un sistema en PHP: necesita un servidor. Usa la opción «Enlace» con el sistema publicado.' : 'No encontré ninguna página .html en lo que subiste.'); }
   if (Object.values(m).reduce((a, d) => a + d.length, 0) > 80 * 1024 * 1024) { archivos = null; return errorCarga('Son más de 80 MB. Quita videos, modelos o archivos que el sistema no necesite.'); }
-  archivos = m; reutilizar = null; P.inicio = htmls.includes(P.inicio) ? P.inicio : htmls[0];
+  if (!cargandoEjemplo) soltarEjemplo(); archivos = m; reutilizar = null; P.inicio = htmls.includes(P.inicio) ? P.inicio : htmls[0];
   const c = colorPrincipal(m); if (c) P.color = c;
   if (!P.nombre) P.nombre = guionSimple(m, P.inicio).nombre.slice(0, 40);
   pintarTodo(); guardar();
@@ -129,19 +135,19 @@ zona.ondragover = (e) => { e.preventDefault(); zona.classList.add('encima'); }; 
 zona.ondrop = (e) => { e.preventDefault(); zona.classList.remove('encima'); cargar(e.dataTransfer.files); };
 $('#ejemplo').onclick = async () => {
   const d = new Uint8Array(await (await fetch('ejemplo/index.html')).arrayBuffer());
-  P = { ...structuredClone(VACIO), nombre: 'Mi Bodega', descripcion: 'Ventas e inventario para bodegas.', gancho: '¿Todavía anotas las ventas en un cuaderno?', lema: 'Vende rápido y controla tu inventario desde el teléfono',
+  P = { ...structuredClone(VACIO), esEjemplo: true, nombre: 'Mi Bodega', descripcion: 'Ventas e inventario para bodegas.', gancho: '¿Todavía anotas las ventas en un cuaderno?', lema: 'Vende rápido y controla tu inventario desde el teléfono',
     escenas: [
       { titulo: 'Cobra en segundos', texto: 'Toca los productos y el total se calcula solo', acciones: [{ tipo: 'tocar', donde: 'Harina de maíz' }, { tipo: 'tocar', donde: 'Café 500 g' }, { tipo: 'tocar', donde: '#cobrar' }] },
       { titulo: 'Tu inventario al día', texto: 'Busca cualquier producto y mira cuánto queda', acciones: [{ tipo: 'esperar', texto: '1' }, { tipo: 'tocar', donde: 'Inventario' }, { tipo: 'escribir', donde: 'Buscar producto', texto: 'café' }] },
       { titulo: 'Mira cómo va la semana', texto: 'Reportes claros, sin hacer cuentas', acciones: [{ tipo: 'tocar', donde: 'Reporte' }] }],
     beneficios: ['Funciona en teléfono y PC', 'Avisa cuando queda poco', 'Reporte semanal'], cierre: { titulo: 'Empieza a vender mejor', boton: 'Pide tu demo', contacto: '', precio: '' } };
-  usarArchivos({ 'index.html': d });
+  cargandoEjemplo = true; usarArchivos({ 'index.html': d }); cargandoEjemplo = false;
 };
 
 const nombresCapturas = () => (capturas.length ? capturas.map((c) => c.nombre) : Object.keys(reutilizar || {}).filter((n) => n.startsWith('capturas/')).map((n) => n.slice(9)));
 elegir('#elegirCapturas', '#fCapturas', async (l) => {
   capturas.forEach((c) => URL.revokeObjectURL(c.url)); reutilizar = null;
-  capturas = await Promise.all(l.slice(0, 9).map(async (f, i) => ({ nombre: `${i + 1}${(f.name.match(/\.\w+$/) || ['.png'])[0].toLowerCase()}`, datos: await bytes(f), url: URL.createObjectURL(f) })));
+  capturas = await Promise.all(l.slice(0, 18).map(async (f, i) => ({ nombre: `${i + 1}${(f.name.match(/\.\w+$/) || ['.png'])[0].toLowerCase()}`, datos: await bytes(f), url: URL.createObjectURL(f) })));
   capturas.forEach((c, i) => { (P.escenas[i] ||= { titulo: '', texto: '', acciones: [] }).imagen = c.nombre; });
   pintarMiniaturas(); pintarEscenas(); guardar();
 });
@@ -162,7 +168,7 @@ const TX = (v, n) => String(v ?? '').trim().slice(0, n);
 const acciones = (l) => (Array.isArray(l) ? l : []).filter((a) => TIPOS[a?.tipo]).slice(0, 6).map((a) => ({ tipo: a.tipo, donde: TX(a.donde, 120), texto: TX(a.texto, 120) }));
 function aplicarGuion(g) {
   P.nombre ||= TX(g.nombre, 40); P.gancho = TX(g.gancho, 90); P.lema = TX(g.lema, 90);
-  P.escenas = (Array.isArray(g.escenas) ? g.escenas : []).slice(0, 9).map((e, i) => ({ titulo: TX(e.titulo, 50), texto: TX(e.texto, 90), acciones: acciones(e.acciones), imagen: nombresCapturas()[i] || '' }));
+  P.escenas = (Array.isArray(g.escenas) ? g.escenas : []).slice(0, 18).map((e, i) => ({ titulo: TX(e.titulo, 50), texto: TX(e.texto, 90), acciones: acciones(e.acciones), imagen: nombresCapturas()[i] || '' }));
   P.beneficios = (Array.isArray(g.beneficios) ? g.beneficios : []).slice(0, 4).map((b) => TX(b, 50)).filter(Boolean);
   P.cierre = { ...P.cierre, titulo: TX(g.cierre?.titulo, 70), boton: TX(g.cierre?.boton, 28) };
   if (g.previas?.length && !P.previas.length) P.previas = acciones(g.previas);
@@ -175,7 +181,7 @@ $('#escribirIA').onclick = async (e) => {
   if (!archivos && !P.descripcion.trim()) return decir('Carga el código o describe el sistema en el paso 1 para que la IA sepa de qué trata.', true);
   e.target.disabled = true;
   try {
-    const n = P.origen === 'capturas' && nombresCapturas().length ? Math.min(nombresCapturas().length, MAX_ESCENAS[P.duracion]) : { 15: 2, 30: 4, 60: 7 }[P.duracion];
+    const n = P.origen === 'capturas' && nombresCapturas().length ? Math.min(nombresCapturas().length, MAX_ESCENAS[P.duracion]) : { 15: 2, 30: 4, 45: 5, 60: 7, 90: 10, 120: 13 }[P.duracion];
     aplicarGuion(await guionIA({ codigo: P.origen === 'archivos' && archivos ? resumirCodigo(archivos, P.inicio) : '', proyecto: P, escenas: n, avisar: decir }));
     decir('Guion listo. Revísalo y corrige lo que quieras.' + (P.preparacion || P.previas.length ? ' También hay pasos o datos de ejemplo en el paso 1: revísalos.' : ''));
   } catch (x) { decir(x.message, true); } finally { e.target.disabled = false; }
@@ -207,12 +213,12 @@ async function montarPrevia() {
 }
 function escalar() { const M = medidas(P.formato, P.pantalla), w = $('#visor').clientWidth; if (w) marco.style.transform = `scale(${w / M.W})`; }
 new ResizeObserver(escalar).observe($('#visor'));
-async function mostrar() { $('#linea').value = (pos / (dur || 1)) * 1000; $('#reloj').textContent = `0:${String(Math.floor(pos)).padStart(2, '0')}`.replace('0:60', '1:00'); await compositor?.ir(Math.min(pos, dur - 0.01)); }
+async function mostrar() { $('#linea').value = (pos / (dur || 1)) * 1000; $('#reloj').textContent = reloj(pos); await compositor?.ir(Math.min(pos, dur - 0.01)); }
 function parar() { corriendo = false; mezcla.pause(); $('#reproducir').textContent = 'Reproducir'; }
 $('#reproducir').onclick = async () => {
   if (corriendo) return parar();
   if (!compositor) return;
-  if (!sonido) { const q = planificar(P.escenas.length ? P : { ...P, escenas: [{}] }); if (mezcla.src) URL.revokeObjectURL(mezcla.src); sonido = mezcla.src = URL.createObjectURL(new Blob([wav(generar({ dur: q.dur, tipo: P.musica, cortes: q.cortes }))], { type: 'audio/wav' })); pos = 0; }
+  if (!sonido) { $('#reproducir').textContent = 'Preparando…'; const q = planificar(P.escenas.length ? P : { ...P, escenas: [{}] }); if (mezcla.src) URL.revokeObjectURL(mezcla.src); sonido = mezcla.src = URL.createObjectURL(new Blob([await enTaller('generar', { dur: q.dur, tipo: P.musica, cortes: q.cortes }, true)], { type: 'audio/wav' })); pos = 0; }
   if (pos > dur - 0.2) pos = 0;
   corriendo = true; $('#reproducir').textContent = 'Pausar';
   mezcla.currentTime = pos; await mezcla.play().catch(() => {}); t0 = performance.now() - pos * 1000;
@@ -247,11 +253,11 @@ function pendientes() {
   n ? bien(`${n} ${n === 1 ? 'escena' : 'escenas'}, ${P.duracion} segundos`, 2) : falta('Falta el guion', 2);
   if (P.escenas.slice(0, max).some((e) => !e.titulo.trim())) falta('Hay escenas sin título', 2);
   if (!P.cierre.contacto.trim()) l.push({ t: 'Sin contacto en el cierre: el cliente no sabrá a dónde escribir', n: 2 });
-  if (!acceso()) l.push({ t: 'Este tipo de video necesita una invitación. Pide el enlace a quien te compartió Claqueta.', falta: true });
+  if (!puedeGrabar()) l.push({ t: 'Este tipo de video necesita una invitación. Pide el enlace a quien te compartió Claqueta.', falta: true, dueno: true });
   return l;
 }
 function revisar() {
-  $('#listaRevision').replaceChildren(crear('ul', { className: 'revision' }, ...pendientes().map((x) => crear('li', {}, crear('span', { textContent: x.t, className: x.falta ? 'mal' : '' }), x.n && boton(x.falta ? 'Completar' : 'Cambiar', () => irA(x.n), 'enlace')))));
+  $('#listaRevision').replaceChildren(crear('ul', { className: 'revision' }, ...pendientes().map((x) => crear('li', {}, crear('span', { textContent: x.t, className: x.falta ? 'mal' : '' }), x.dueno && crear('a', { href: '#admin', className: 'enlace', textContent: 'Soy el dueño' }), x.n && boton(x.falta ? 'Completar' : 'Cambiar', () => irA(x.n), 'enlace')))));
   pintarPie();
 }
 
@@ -302,7 +308,8 @@ export async function reabrirSistema(id, p) {
 let iniciado = false;
 export function entrar() {
   if (paso === 4) revisar(); escalar(); if (iniciado) return; iniciado = true;
-  const pend = memoria.leer('enCurso'); if (pend && acceso()) { irA(4); progreso('Buscando el video en proceso', 3); seguir(pend); }
+  const pend = memoria.leer('enCurso'); if (pend && puedeGrabar()) { irA(4); progreso('Buscando el video en proceso', 3); seguir(pend); }
 }
 export const salir = () => parar();
+if (P.origen === 'enlace') soltarEjemplo();
 pintarTodo(); irA(1);

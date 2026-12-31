@@ -13,7 +13,9 @@ La web se publica con GitHub Pages desde la rama `main`.
 | `ia.js` | Gemini, OpenRouter, DeepSeek, Claude y ChatGPT |
 | `idea/kit.js` | Movimientos listos: correr, saltar, partículas, textos, cámara |
 | `idea/guionista.js` | Lo que se le pide a la IA y la corrección automática |
-| `idea/ejemplo.js` | El ejemplo del dinosaurio |
+| `idea/ejemplo.js`, `idea/ejemplo2.js` | Ejemplos del dinosaurio y del avión |
+| `idea/estilos.js` | Estilos de dibujo y duraciones de las ideas |
+| `directo.js` | El dueño crea videos desde su equipo, sin servidor |
 | `idea/exportar.js` | Crea el MP4 en el equipo |
 | `promo.js`, `analizar.js` | Promocionar un sistema |
 | `video/musica.js` | Música y efectos originales |
