@@ -4,6 +4,8 @@ import { PROVEEDORES, ajustesIA, guardarIA, preguntar } from './ia.js';
 import { servidor, acceso, ponerAcceso, administrar, puedeGrabar } from './servidor.js';
 import { claveDueno, ponerClaveDueno } from './directo.js';
 import * as idea from './idea/vista.js';
+import * as guion from './guion/vista.js';
+import { BANCOS, clavesBancos, guardarBancos, probarBanco } from './guion/bancos.js';
 import * as promo from './promo.js';
 
 // La versión anterior guardaba aquí la clave de GitHub: ya no se usa. La de Gemini se conserva.
@@ -11,14 +13,14 @@ const vieja = memoria.leer('conexion');
 if (vieja?.gemini) { const a = ajustesIA(); a.claves.gemini ||= vieja.gemini; guardarIA(a); memoria.guardar('conexion', vieja.token ? { token: vieja.token } : null); }
 
 // ── Pantallas ───────────────────────────────────────────────────────────
-const TITULOS = { inicio: 'Claqueta', idea: 'Desde una idea', sistema: 'Promocionar un sistema', videos: 'Mis videos', ajustes: 'Ajustes', admin: 'Invitados' };
-const ENTRAR = { inicio: pintarInicio, idea: idea.entrar, sistema: promo.entrar, videos: pintarVideos, ajustes: pintarAjustes, admin: pintarAdmin };
+const TITULOS = { inicio: 'Claqueta', idea: 'Desde una idea', guion: 'Desde un guion', sistema: 'Promocionar un sistema', videos: 'Mis videos', ajustes: 'Ajustes', admin: 'Invitados' };
+const ENTRAR = { inicio: pintarInicio, idea: idea.entrar, guion: guion.entrar, sistema: promo.entrar, videos: pintarVideos, ajustes: pintarAjustes, admin: pintarAdmin };
 let vista = null;
 async function navegar() {
   const inv = location.hash.match(/^#invitacion=([\w-]+)/);
   if (inv) { history.replaceState(null, '', '#inicio'); try { const y = await servidor.yo(inv[1]); ponerAcceso(inv[1]); avisar(`Hola, ${y.nombre}. Tu invitación quedó activada.`); } catch (e) { avisar(e.message); } }
   const v = TITULOS[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio';
-  if (vista === 'idea' && v !== 'idea') idea.salir(); if (vista === 'sistema' && v !== 'sistema') promo.salir();
+  if (vista === 'idea' && v !== 'idea') idea.salir(); if (vista === 'guion' && v !== 'guion') guion.salir(); if (vista === 'sistema' && v !== 'sistema') promo.salir();
   vista = v; $$('[data-vista]').forEach((m) => (m.hidden = m.dataset.vista !== v));
   $('#titulo').textContent = TITULOS[v]; $('#volver').hidden = v === 'inicio'; document.title = v === 'inicio' ? 'Claqueta' : `${TITULOS[v]} | Claqueta`;
   scrollTo(0, 0); ENTRAR[v]?.();
@@ -49,6 +51,14 @@ function pintarAjustes() {
   }));
   $('#primera').replaceChildren(...Object.entries(PROVEEDORES).map(([id, P]) => crear('option', { value: id, textContent: P.nombre, selected: id === a.primera })));
   $('#primera').onchange = (e) => guardarIA({ ...ajustesIA(), primera: e.target.value });
+  const cb = clavesBancos();
+  $('#bancos').replaceChildren(...Object.entries(BANCOS).map(([id, B]) => {
+    const nota = crear('p', { className: 'nota' }), estado = crear('small', { textContent: cb[id] ? 'Clave guardada' : B.costo }), clave = crear('input', { type: 'password', value: cb[id] || '', autocomplete: 'off', spellcheck: false }); nota.setAttribute('role', 'status');
+    return crear('details', {}, crear('summary', {}, crear('span', {}, B.nombre, estado)),
+      crear('p', { className: 'nota', textContent: id === 'pexels' ? 'Crea tu cuenta, abre «Your API Key», escribe para qué la usarás y copia la clave.' : 'Crea tu cuenta y vuelve a abrir ese enlace: tu clave aparece junto a «key (required)».' }),
+      crear('a', { className: 'btn claro ancho', style: 'display:block', href: B.enlace, target: '_blank', rel: 'noopener noreferrer', textContent: 'Conseguir mi clave gratis' }), crear('label', {}, 'Pega tu clave', clave),
+      boton('Guardar y probar', async (e) => { const b = e.currentTarget, k = clave.value.trim(); guardarBancos({ ...clavesBancos(), [id]: k }); estado.textContent = k ? 'Clave guardada' : B.costo; nota.className = 'nota'; if (!k) { nota.textContent = 'Clave borrada.'; return; } b.disabled = true; nota.textContent = 'Probando…'; try { await probarBanco(id, k); nota.className = 'bien'; nota.textContent = `${B.nombre} funciona.`; } catch (z) { nota.className = 'mal'; nota.textContent = z.message; } b.disabled = false; }, 'btn ancho'), nota);
+  }));
   $('#invitacion').replaceChildren(crear('p', { className: 'nota', textContent: puedeGrabar() ? 'Ya puedes promocionar sistemas.' : 'Para promocionar sistemas necesitas el enlace de invitación de quien te compartió Claqueta. Las ideas funcionan sin invitación.' }));
 }
 
@@ -64,7 +74,7 @@ function filaVideo({ nombre, detalle, ver, editar, borrar }) {
 }
 async function pintarVideos() {
   const caja = $('#videos'); caja.replaceChildren(crear('p', { className: 'nota', textContent: 'Buscando…' }));
-  const locales = (await almacen.todos('videos').catch(() => [])).map((v) => ({ en: v.id, f: filaVideo({ nombre: v.nombre, detalle: `${fecha(new Date(v.id))}, animación de ${v.dur} s, guardado en este equipo`, ver: async () => v.blob, editar: v.proyecto && (async () => { await idea.reabrirIdea(v.proyecto); location.hash = 'idea'; }), borrar: () => almacen.borrar('videos', v.id) }) }));
+  const locales = (await almacen.todos('videos').catch(() => [])).map((v) => ({ en: v.id, f: filaVideo({ nombre: v.nombre, detalle: `${fecha(new Date(v.id))}, ${v.proyecto?.tipo === 'guion' ? 'guion' : 'animación'} de ${v.dur} s, guardado en este equipo`, ver: async () => v.blob, editar: v.proyecto && (async () => { const g = v.proyecto.tipo === 'guion'; await (g ? guion.reabrirGuion : idea.reabrirIdea)(v.proyecto); location.hash = g ? 'guion' : 'idea'; }), borrar: () => almacen.borrar('videos', v.id) }) }));
   let nube = [], problema = null;
   if (puedeGrabar()) try {
     nube = await Promise.all((await servidor.listar()).slice(0, 15).map(async (id) => {

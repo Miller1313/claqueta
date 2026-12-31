@@ -71,7 +71,7 @@ async function probar(p, { formato, dur }) {
 }
 
 /** Pide algo a la IA y, si no funciona, le devuelve el error para que lo corrija. */
-async function pedir({ texto, revisar, senal, avisar, que }) {
+export async function pedir({ texto, revisar, senal, avisar, que }) {
   let pedido = texto, error;
   for (let i = 0; i < 3; i++) {
     let nombre = ''; const r = await preguntar(pedido, { senal, avisar: (n) => { nombre = n; avisar?.(i ? `${n} está corrigiendo un detalle…` : `${n} está ${que}…`); }, llega: (n, corte) => avisar?.(corte ? `Se cortó la conexión, reintentando con ${nombre}…` : `${nombre} está ${i ? 'corrigiendo un detalle' : que}…${n > 200 ? ` (${n.toLocaleString('es')} letras)` : ''}`) });
