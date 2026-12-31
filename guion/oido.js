@@ -9,9 +9,9 @@ async function a16k({ x }) { const c = new OfflineAudioContext(1, Math.ceil((x.l
 
 let obrero;
 function transcribir(audio, avisar, senal) {
-  obrero ||= new Worker(new URL(`./transcribir.js?m=${new URLSearchParams(location.search).get('m') || 'tiny'}`, import.meta.url), { type: 'module' }); const w = obrero;
+  obrero ||= new Worker(new URL('./transcribir.js', import.meta.url), { type: 'module' }); const w = obrero;
   return new Promise((ok, mal) => {
-    let tope; const vida = () => { clearTimeout(tope); tope = setTimeout(() => fin(mal, new Error('Tardó demasiado.')), 180000); }, fin = (f, v) => { clearTimeout(tope); senal?.removeEventListener('abort', alto); w.onmessage = w.onerror = null; if (f === mal) { w.terminate(); obrero = null; } f(v); }, alto = () => fin(mal, new Error('Cancelado.'));
+    let tope; const vida = () => { clearTimeout(tope); tope = setTimeout(() => fin(mal, new Error('Tardó demasiado.')), 300000); }, fin = (f, v) => { clearTimeout(tope); senal?.removeEventListener('abort', alto); w.onmessage = w.onerror = null; if (f === mal) { w.terminate(); obrero = null; } f(v); }, alto = () => fin(mal, new Error('Cancelado.'));
     senal?.addEventListener('abort', alto); vida();
     w.onmessage = ({ data: d }) => { vida(); if (d.palabras) fin(ok, d.palabras); else if (d.error) fin(mal, new Error(d.error)); else if (d.bajando != null) avisar?.(`Descargando el oído (solo la primera vez): ${Math.round(d.bajando / 1048576)} MB…`); else avisar?.(`Escuchando tu narración: ${Math.round(d.oyendo * 100)} %…`); };
     w.onerror = (e) => fin(mal, new Error(e.message || 'No se pudo iniciar.')); w.postMessage({ audio }, [audio.buffer]);
