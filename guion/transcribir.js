@@ -1,12 +1,10 @@
 // Oído de Claqueta: Whisper dentro del navegador. La biblioteca se carga de su distribución oficial en npm (jsDelivr), con versión fija.
-import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.4.0';
-env.allowLocalModels = false;
-env.backends.onnx.wasm.numThreads = 1;
+const cargar = async (opciones) => { const { pipeline, env } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.4.0'); env.allowLocalModels = false; env.backends.onnx.wasm.numThreads = 1; return pipeline('automatic-speech-recognition', 'onnx-community/whisper-tiny_timestamped', opciones); };
 let listo;
 self.onmessage = async ({ data }) => {
   try {
     const bajado = {};
-    listo ||= pipeline('automatic-speech-recognition', 'onnx-community/whisper-tiny_timestamped', { device: 'wasm', dtype: 'q8', progress_callback: (p) => { if (p.status === 'progress' && p.total) { bajado[p.file] = p.loaded; self.postMessage({ bajando: Object.values(bajado).reduce((a, b) => a + b, 0) }); } } });
+    listo ||= cargar({ device: 'wasm', dtype: 'q8', progress_callback: (p) => { if (p.status === 'progress' && p.total) { bajado[p.file] = p.loaded; self.postMessage({ bajando: Object.values(bajado).reduce((a, b) => a + b, 0) }); } } });
     const oir = await listo.catch((e) => { listo = null; throw e; }), sr = 16000, x = data.audio, palabras = [];
     // Tramos de unos 25 s, cortados en el momento más silencioso para no partir palabras.
     for (let a = 0; a < x.length;) {
