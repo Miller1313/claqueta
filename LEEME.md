@@ -21,6 +21,9 @@ La web se publica con GitHub Pages desde la rama `main`.
 | `guion/bancos.js` | Pexels y Pixabay |
 | `guion/pintor.js`, `guion/mezcla.js` | Dibuja cada cuadro y mezcla voz, música y efectos |
 | `guion/transcribir.js` | Whisper (transformers.js, desde jsDelivr) |
+| `guion/grabadora.js` | Graba la narración con el guion en pantalla |
+| `apk.js`, `android/` | App de Android: muestra esta web y le da micrófono, guardado y actualizaciones |
+| `app/` | APK publicado y su número de versión |
 | `lib/origen/clips.js` | Fuente de `lib/clips.js` |
 | `directo.js` | El dueño crea videos desde su equipo, sin servidor |
 | `idea/exportar.js` | Crea el MP4 en el equipo |
@@ -35,3 +38,7 @@ La web se publica con GitHub Pages desde la rama `main`.
 npm i mediabunny@1.66.8 esbuild
 npx esbuild clips.js --bundle --minify --format=esm --outfile=../clips.js
 ```
+
+## App de Android
+
+Los cambios de la web llegan solos a la app. Solo hace falta un APK nuevo si cambia `android/`: sube `version` en `app/version.json`, compila con la rama `android` de `claqueta-videos` (ahí está la firma) y copia el resultado a `app/Claqueta.apk`. La app avisa «Nueva versión disponible».
