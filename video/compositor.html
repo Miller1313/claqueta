@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Compositor</title>
+<style>
+@font-face { font-family: Archivo; src: url(../fuentes/archivo.woff2) format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; }
+@font-face { font-family: Newsreader; src: url(../fuentes/newsreader.woff2) format('woff2'); font-weight: 200 800; }
+@font-face { font-family: Sora; src: url(../fuentes/sora.woff2) format('woff2'); font-weight: 100 800; }
+@font-face { font-family: Instrument; src: url(../fuentes/instrument.woff2) format('woff2'); font-weight: 400 700; font-stretch: 75% 100%; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { overflow: hidden; background: #000; }
+#lienzo { position: relative; overflow: hidden; background: var(--fondo); color: var(--tinta); }
+.parte { position: absolute; inset: 0; background: var(--fondo); color: var(--tinta); will-change: transform, opacity; }
+.fondo { position: absolute; inset: 0; overflow: hidden; }
+.fondo * { position: absolute; }
+.titulo { font-family: var(--display); overflow-wrap: break-word; text-wrap: balance; }
+.texto { font-family: var(--cuerpo); text-wrap: balance; }
+.pal { display: inline-block; white-space: pre; will-change: transform, opacity; }
+.mascara { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: .14em; margin-bottom: -.14em; }
+
+.bloque { position: absolute; }
+.centro { display: flex; flex-direction: column; justify-content: center; inset: 0; padding: 110px 90px; }
+
+/* Aparato */
+.aparato { position: absolute; transform-origin: 50% 40%; }
+.movil { border-radius: 74px; padding: 15px; background: #15171d; box-shadow: 0 0 0 3px #3a3e49, 0 60px 110px var(--sombra); }
+.movil canvas { border-radius: 60px; display: block; width: 100%; height: 100%; background: #fff; }
+.movil::after { content: ''; position: absolute; left: 50%; top: 31px; width: 19px; height: 19px; margin-left: -9px; border-radius: 50%; background: #15171d; }
+.pc { border-radius: 22px; background: #22252e; padding: 46px 0 0; overflow: hidden; box-shadow: 0 50px 110px var(--sombra); }
+.pc::before { content: ''; position: absolute; left: 22px; top: 16px; width: 14px; height: 14px; border-radius: 50%; background: #ff5f57; box-shadow: 24px 0 #febc2e, 48px 0 #28c840; }
+.pc canvas { display: block; width: 100%; height: 100%; background: #fff; }
+
+.logo { width: 250px; height: 250px; border-radius: 58px; display: grid; place-items: center; background: var(--marca); color: var(--sobre); font-family: var(--display); font-weight: 700; font-size: 140px; line-height: 1; overflow: hidden; }
+.logo.img { background: none; border-radius: 40px; width: auto; min-width: 200px; max-width: 620px; }
+.logo img { max-width: 620px; height: 250px; object-fit: contain; }
+.boton { display: inline-block; background: var(--marca); color: var(--sobre); font-family: var(--cuerpo); font-weight: 700; font-size: 50px; padding: 34px 62px; border-radius: 999px; }
+.lista { list-style: none; display: flex; flex-direction: column; gap: 44px; }
+.lista li { display: flex; gap: 32px; align-items: flex-start; font-family: var(--cuerpo); font-weight: 600; font-size: 58px; line-height: 1.16; }
+.lista svg { flex: none; width: 66px; height: 66px; }
+
+/* Elegante */
+.elegante { --display: Newsreader, serif; --cuerpo: Instrument, sans-serif; --fondo: color-mix(in oklab, var(--marca) 9%, #fff); --tinta: color-mix(in oklab, var(--marca) 30%, #12131c); --sombra: color-mix(in oklab, var(--marca) 45%, transparent); }
+.elegante .titulo { font-weight: 500; letter-spacing: -.025em; line-height: 1.02; }
+.elegante .texto { opacity: .8; }
+.elegante .aro { border: 2px solid var(--marca); border-radius: 50%; opacity: .35; }
+.elegante .centro { align-items: center; text-align: center; }
+
+/* Tecnológico */
+.tecnologico { --display: Sora, sans-serif; --cuerpo: Sora, sans-serif; --fondo: color-mix(in oklab, var(--marca) 17%, #060818); --tinta: #f2f5ff; --sombra: color-mix(in oklab, var(--marca) 55%, transparent); }
+.tecnologico .titulo { font-weight: 700; letter-spacing: -.045em; line-height: 1.06; }
+.tecnologico .texto { font-weight: 400; color: color-mix(in oklab, var(--marca) 25%, #d5dbf0); }
+.tecnologico .malla { left: -60%; right: -60%; bottom: -10%; height: 70%; background-image: linear-gradient(color-mix(in oklab, var(--marca) 75%, #fff) 2px, transparent 2px), linear-gradient(90deg, color-mix(in oklab, var(--marca) 75%, #fff) 2px, transparent 2px); background-size: 120px 120px; transform-origin: 50% 0; opacity: .28; mask-image: linear-gradient(transparent, #000 60%); }
+.tecnologico .luz { width: 1300px; height: 1300px; border-radius: 50%; background: radial-gradient(closest-side, var(--marca), transparent); opacity: .5; }
+.tecnologico .boton { border-radius: 20px; font-size: 44px; box-shadow: 0 0 90px var(--sombra); }
+.tecnologico .lista li { font-weight: 500; font-size: 50px; }
+
+/* Enérgico */
+.energico { --display: Archivo, sans-serif; --cuerpo: Archivo, sans-serif; --fondo: var(--marca); --tinta: var(--sobre); --sombra: rgb(0 0 0 / .35); }
+.energico .titulo { font-weight: 850; font-stretch: 118%; letter-spacing: -.035em; line-height: .98; }
+.energico .texto { font-weight: 550; }
+.energico .parte.b { --fondo: color-mix(in oklab, var(--marca) 28%, #0c0c12); --tinta: #fff; }
+.energico .parte.c { --fondo: #fff; --tinta: color-mix(in oklab, var(--marca) 28%, #0c0c12); }
+.energico .franja { background: currentColor; opacity: .09; height: 260px; left: -30%; right: -30%; transform-origin: 50% 50%; }
+.energico .parte.a .logo, .energico .parte.a .boton { background: var(--sobre); color: var(--marca); }
+.energico .boton { border-radius: 14px; font-stretch: 112%; font-weight: 800; }
+.energico .lista li { font-weight: 750; font-size: 62px; }
+</style>
+</head>
+<body>
+<div id="lienzo"></div>
+<script type="module">
+import { medidas, planificar, ENTRADA } from './plan.js';
+
+const lienzo = document.getElementById('lienzo');
+const el = (cls, padre, txt) => { const e = document.createElement('div'); e.className = cls; if (txt != null) e.textContent = txt; padre?.append(e); return e; };
+const lim = (x) => Math.min(1, Math.max(0, x));
+const p01 = (t, a, b) => lim((t - a) / (b - a));
+const sale = (x) => 1 - (1 - x) ** 4;
+const suave = (x) => x * x * (3 - 2 * x);
+const rebote = (x) => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2;
+const TR = 0.4;
+
+let P, M, plan, clips, partes = [], cache = new Map();
+
+function luz(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** Divide un texto en palabras y devuelve la función que las hace aparecer. */
+function palabras(caja, texto) {
+  const pals = [];
+  texto.trim().split(/\s+/).forEach((w, i, todas) => {
+    const s = document.createElement('span'); s.className = 'pal'; s.textContent = w;
+    if (P.estilo === 'tecnologico') { const m = document.createElement('span'); m.className = 'mascara'; m.append(s); caja.append(m); } else caja.append(s);
+    if (i < todas.length - 1) caja.append(' ');
+    pals.push(s);
+  });
+  const paso = Math.min(0.09, 0.7 / pals.length);
+  return (t) => pals.forEach((s, i) => {
+    const x = p01(t, i * paso, i * paso + 0.5);
+    if (P.estilo === 'tecnologico') s.style.transform = `translateY(${(1 - sale(x)) * 115}%)`;
+    else if (P.estilo === 'energico') { s.style.opacity = x > 0.02 ? 1 : 0; s.style.transform = `scale(${0.4 + 0.6 * rebote(lim(x * 1.4))})`; }
+    else { s.style.opacity = suave(x); s.style.filter = x < 1 ? `blur(${(1 - x) * 14}px)` : 'none'; s.style.transform = `translateY(${(1 - sale(x)) * 26}px)`; }
+  });
+}
+/** Reduce la letra hasta que el texto quepa en el alto dado. */
+function ajustar(e, max, min, alto) {
+  let s = max; e.style.fontSize = s + 'px';
+  while (s > min && (e.scrollHeight > alto || e.scrollWidth > e.clientWidth + 2)) { s -= 3; e.style.fontSize = s + 'px'; }
+}
+const entra = (e, x, y = 40) => { e.style.opacity = suave(x); e.style.transform = `translateY(${(1 - sale(x)) * y}px)`; };
+
+function fondo(parte) {
+  const f = el('fondo', parte);
+  if (P.estilo === 'elegante') {
+    const a = el('aro', f), b = el('aro', f);
+    return (t) => { const g = M.W * 1.15;
+      for (const [e, k, x, y] of [[a, 1, 0.72, 0.16], [b, 0.62, 0.12, 0.88]]) { const d = g * k * (1 + t * 0.006); Object.assign(e.style, { width: d + 'px', height: d + 'px', left: M.W * x - d / 2 + 'px', top: M.H * y - d / 2 + t * 5 + 'px' }); } };
+  }
+  if (P.estilo === 'tecnologico') {
+    const l = el('luz', f), m = el('malla', f);
+    return (t) => { l.style.left = M.W * (0.55 + 0.16 * Math.sin(t * 0.5)) - 650 + 'px'; l.style.top = M.H * 0.3 - 650 + 60 * Math.cos(t * 0.4) + 'px'; m.style.transform = 'perspective(900px) rotateX(62deg)'; m.style.backgroundPositionY = (t * 90) % 120 + 'px'; };
+  }
+  const fr = [0.12, 0.5, 0.88].map(() => el('franja', f));
+  return (t) => fr.forEach((e, i) => { e.style.top = M.H * [0.08, 0.5, 0.92][i] - 130 + 'px'; e.style.transform = `rotate(-24deg) translateX(${(i % 2 ? 1 : -1) * (60 - t * 14)}px)`; });
+}
+
+const crear = {
+  gancho(parte) {
+    const c = el('bloque centro', parte), h = el('titulo', c); const an = palabras(h, P.gancho);
+    ajustar(h, M.vertical ? 158 : 150, 60, M.H - 420);
+    return (t) => { an(t - 0.1); h.style.transform = `scale(${1 + t * 0.012})`; };
+  },
+  marca(parte) {
+    const c = el('bloque centro', parte); c.style.gap = '44px';
+    const l = el('logo', c);
+    if (P.logo) { l.classList.add('img'); const i = new Image(); i.src = P.logo; l.append(i); l._img = i; } else l.textContent = (P.nombre || '?').trim()[0]?.toUpperCase() || '?';
+    const h = el('titulo', c); const an = palabras(h, P.nombre || 'Tu sistema'); ajustar(h, 150, 60, 420);
+    const s = el('texto', c, P.lema || ''); ajustar(s, 56, 34, 260); s.style.lineHeight = 1.25;
+    return (t) => { const x = p01(t, 0.05, 0.6); l.style.opacity = suave(lim(x * 2)); l.style.transform = `scale(${P.estilo === 'energico' ? rebote(x) : 0.86 + 0.14 * sale(x)}) rotate(${P.estilo === 'energico' ? (1 - sale(x)) * -14 : 0}deg)`; an(t - 0.25); entra(s, p01(t, 0.7, 1.2)); };
+  },
+  escena(parte, x) {
+    const e = P.escenas[x.i], c = clips[x.i];
+    const izq = 80, V = M.vertical;
+    const caja = el('bloque', parte);
+    Object.assign(caja.style, V ? { left: izq + 'px', right: izq + 'px', top: '160px' } : { left: '100px', width: M.movil ? '900px' : '590px', top: 0, bottom: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' });
+    if (P.estilo === 'elegante' && V) caja.style.textAlign = 'center';
+    const h = el('titulo', caja), an = palabras(h, e.titulo || ' ');
+    ajustar(h, V ? 98 : M.movil ? 120 : 88, 44, V ? 230 : 520);
+    const s = el('texto', caja, e.texto || ''); s.style.marginTop = '24px'; s.style.lineHeight = 1.28;
+    ajustar(s, V ? 44 : 40, 28, V ? 120 : 260);
+
+    const a = el('aparato ' + (M.movil ? 'movil' : 'pc'), parte), cv = document.createElement('canvas'); a.append(cv);
+    let w, hh, left, top;
+    if (M.movil) { hh = V ? 1330 : 1000; w = (hh - 30) * M.vw / M.vh + 30; } else { w = V ? 960 : 1100; hh = w * M.vh / M.vw + 46; }
+    if (V) { left = (M.W - w) / 2; const libre = caja.offsetTop + caja.offsetHeight + 60; top = M.movil ? Math.max(530, libre - 10) : Math.max(560, Math.min(libre + 40, M.H - hh - 110)); } else { left = M.movil ? M.W - w - 260 : M.W - w - 80; top = (M.H - hh) / 2; }
+    Object.assign(a.style, { width: w + 'px', height: hh + 'px', left: left + 'px', top: top + 'px' });
+    cv.width = Math.round((M.movil ? w - 30 : w) * 1); cv.height = Math.round((M.movil ? hh - 30 : hh - 46) * 1);
+    const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high';
+
+    return async (t, dur) => {
+      an(t - 0.15); entra(s, p01(t, 0.5, 0.95), 24);
+      const k = sale(p01(t, 0.05, 0.95)), giro = 1 - sale(p01(t, 0.05, 1.5));
+      a.style.transform = P.estilo === 'tecnologico'
+        ? `perspective(2400px) translateY(${(1 - k) * 700}px) rotateX(${giro * 22}deg) rotateY(${(x.i % 2 ? -1 : 1) * (giro * 18 + 1.5 * Math.sin(t * 0.7))}deg)`
+        : P.estilo === 'energico' ? `translateY(${(1 - rebote(p01(t, 0.05, 0.75))) * 900}px) rotate(${(x.i % 2 ? 1 : -1) * giro * 8}deg)`
+        : `translateY(${(1 - k) * 160}px) scale(${0.97 + 0.03 * p01(t, 0, dur)})`;
+      a.style.opacity = P.estilo === 'elegante' ? suave(p01(t, 0.05, 0.6)) : 1;
+      await pantalla(g, cv, c, Math.max(0, (t - ENTRADA) * (x.ritmo || 1)), x.i);
+    };
+  },
+  beneficios(parte) {
+    const c = el('bloque centro', parte); c.style.gap = '80px'; c.style.alignItems = 'flex-start'; c.style.textAlign = 'left';
+    const h = el('titulo', c), an = palabras(h, P.tituloBeneficios || 'Todo lo que ganas'); ajustar(h, 116, 60, 300);
+    const u = document.createElement('ul'); u.className = 'lista'; c.append(u);
+    const li = plan.beneficios.map((b) => { const l = document.createElement('li'); l.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"><path d="M3.5 12.5 9.5 18.5 20.5 6" pathLength="1" stroke-dasharray="1"/></svg>'; const s = document.createElement('span'); s.textContent = b; l.append(s); u.append(l); return l; });
+    return (t) => { an(t - 0.1); li.forEach((l, i) => { const x = p01(t, 0.45 + i * 0.3, 0.95 + i * 0.3); entra(l, x, 50); l.querySelector('path').style.strokeDashoffset = 1 - sale(p01(t, 0.6 + i * 0.3, 1.1 + i * 0.3)); }); };
+  },
+  cierre(parte) {
+    const c = el('bloque centro', parte); c.style.gap = '46px'; const z = P.cierre || {};
+    const h = el('titulo', c), an = palabras(h, z.titulo || P.nombre || ''); ajustar(h, M.vertical ? 140 : 124, 60, M.vertical ? 640 : 380);
+    const pr = z.precio ? el('texto', c, z.precio) : null; if (pr) { ajustar(pr, 60, 36, 170); }
+    const cb = el('', c), b = el('boton', cb, z.boton || 'Pídelo hoy');
+    const co = z.contacto ? el('texto', c, z.contacto) : null; if (co) { ajustar(co, 54, 30, 200); co.style.lineHeight = 1.3; co.style.whiteSpace = 'pre-line'; }
+    return (t) => { an(t - 0.1); if (pr) entra(pr, p01(t, 0.6, 1)); entra(cb, p01(t, 0.8, 1.25)); b.style.transform = `scale(${1 + 0.035 * Math.max(0, Math.sin((t - 1.4) * 5)) * p01(t, 1.4, 1.6)})`; if (co) entra(co, p01(t, 1.1, 1.5)); };
+  },
+};
+
+/** Dibuja la grabación en la pantalla del aparato, con acercamiento y marca en cada toque. */
+async function pantalla(g, cv, c, t, i) {
+  const W = cv.width, H = cv.height;
+  if (!c?.cuadros?.length) return maqueta(g, W, H, t, i);
+  t = Math.min(t, c.dur);
+  let f = c.cuadros[0]; for (const q of c.cuadros) { if (q.t <= t + 1e-3) f = q; else break; }
+  let bm = cache.get(f.f);
+  if (!bm) {
+    bm = await createImageBitmap(await (await fetch(f.f)).blob());
+    cache.set(f.f, bm);
+    if (cache.size > 8) { const [k, v] = cache.entries().next().value; cache.delete(k); v.close(); }
+  }
+  // Cámara
+  let z = 1, cx = 0.5, cy = 0.5; const Z = M.movil ? 1.13 : 1.28;
+  for (const q of c.toques || []) { const k = suave(p01(t, q.t - 0.75, q.t - 0.1)) * (1 - suave(p01(t, q.t + 0.55, q.t + 1.2))); if (k > 0) { const n = 1 + (Z - 1) * k; if (n > z) { z = n; cx = q.x; cy = q.y; } } }
+  const esc = Math.max(W / bm.width, H / bm.height) * (c.imagen ? 1 : 1);
+  const bw = bm.width * esc * z, bh = bm.height * esc * z;
+  const recorrido = c.imagen ? suave(p01(t, 0.4, c.dur)) : null; // una captura larga se recorre de arriba abajo
+  const ox = Math.min(0, Math.max(W - bw, W / 2 - cx * bw + (z === 1 ? 0 : (0.5 - cx) * 0)));
+  const oy = recorrido != null ? (H - bh) * recorrido : Math.min(0, Math.max(H - bh, cy * H - cy * bh));
+  g.drawImage(bm, ox, oy, bw, bh);
+  for (const q of c.toques || []) {
+    const k = p01(t, q.t - 0.5, q.t), s = p01(t, q.t, q.t + 0.5);
+    if (k <= 0 || s >= 1) continue;
+    const X = ox + q.x * bw, Y = oy + q.y * bh + (1 - sale(k)) * 90, r = W * (M.movil ? 0.058 : 0.026);
+    g.globalAlpha = lim(k * 2) * (1 - s);
+    g.fillStyle = 'rgba(20,22,30,.32)'; g.strokeStyle = '#fff'; g.lineWidth = r * 0.16;
+    g.beginPath(); g.arc(X, Y, r * (1 - 0.2 * p01(t, q.t - 0.12, q.t)), 0, 7); g.fill(); g.stroke();
+    if (s > 0) { g.strokeStyle = P.color; g.lineWidth = r * 0.22 * (1 - s); g.beginPath(); g.arc(X, Y, r * (1 + 1.8 * sale(s)), 0, 7); g.stroke(); }
+    g.globalAlpha = 1;
+  }
+}
+/** Pantalla provisional de la vista previa. */
+function maqueta(g, W, H, t, i) {
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  g.fillStyle = P.color; g.fillRect(0, 0, W, H * 0.13);
+  g.fillStyle = '#e6e8ee';
+  for (let k = 0; k < 6; k++) { g.beginPath(); g.roundRect(W * 0.07, H * (0.2 + k * 0.125), W * (k % 2 ? 0.62 : 0.86), H * 0.085, 14); g.fill(); }
+  g.fillStyle = 'rgba(20,22,34,.86)'; g.beginPath(); g.roundRect(W * 0.1, H * 0.42, W * 0.8, H * 0.13, 20); g.fill();
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `600 ${Math.min(W * 0.05, 34)}px Instrument, sans-serif`;
+  g.fillText('Aquí se verá tu sistema', W / 2, H * 0.478); g.fillText(`grabado en la escena ${i + 1}`, W / 2, H * 0.478 + Math.min(W * 0.05, 34) * 1.35);
+}
+
+/** Prepara el video. Devuelve la duración. */
+window.montar = async (proyecto, grabaciones = []) => {
+  P = { ...proyecto, estilo: ['elegante', 'tecnologico', 'energico'].includes(proyecto.estilo) ? proyecto.estilo : 'tecnologico', color: /^#[0-9a-f]{6}$/i.test(proyecto.color || '') ? proyecto.color : '#3355ff' };
+  clips = grabaciones; M = medidas(P.formato, P.pantalla); plan = planificar(P, clips);
+  for (const b of cache.values()) b.close(); cache.clear();
+  lienzo.replaceChildren(); lienzo.className = P.estilo;
+  Object.assign(lienzo.style, { width: M.W + 'px', height: M.H + 'px' });
+  lienzo.style.setProperty('--marca', P.color); lienzo.style.setProperty('--sobre', luz(P.color) > 0.36 ? '#12131c' : '#fff');
+  await Promise.all(['500 80px Newsreader', '700 80px Sora', '400 40px Sora', '850 80px Archivo', '600 40px Instrument', '700 40px Instrument'].map((f) => document.fonts.load(f)));
+  let n = 0;
+  partes = plan.partes.map((x) => {
+    const e = el('parte ' + (x.tipo === 'gancho' ? 'b' : x.tipo === 'marca' || x.tipo === 'cierre' ? 'a' : 'cba'[n++ % 3]), lienzo);
+    const fo = fondo(e), dib = crear[x.tipo](e, x);
+    return { ...x, e, fo, dib };
+  });
+  await Promise.all([...lienzo.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
+  await window.ir(0);
+  return { dur: plan.dur, W: M.W, H: M.H };
+};
+
+/** Coloca el video en el segundo t. */
+window.ir = async (t) => {
+  for (let i = 0; i < partes.length; i++) {
+    const x = partes[i], sig = partes[i + 1], lt = t - x.t0;
+    const activo = lt >= 0 && (!sig || t < sig.t0 + TR);
+    x.e.style.display = activo ? '' : 'none';
+    if (!activo) continue;
+    const en = i ? p01(lt, 0, TR) : 1, out = sig ? p01(t, sig.t0, sig.t0 + TR) : 0;
+    if (P.estilo === 'energico') { x.e.style.transform = `translateX(${(1 - sale(en)) * 100 - sale(out) * 30}%)`; }
+    else if (P.estilo === 'tecnologico') { x.e.style.opacity = suave(lim(en * 2.2)); x.e.style.transform = `scale(${1.08 - 0.08 * sale(en)})`; }
+    else x.e.style.opacity = suave(en);
+    x.fo(t); await x.dib(lt, x.dur);
+  }
+};
+
+window.listo = true;
+parent !== window && parent.postMessage('compositor-listo', location.origin);
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Control de ventas e inventario para bodegas">
+<title>Mi Bodega</title>
+<style>
+:root { --v: #0b7a5c; }
+* { box-sizing: border-box; margin: 0; }
+body { font: 16px/1.4 system-ui, Roboto, sans-serif; background: #eef3f0; color: #17251f; padding-bottom: 90px; }
+header { background: var(--v); color: #fff; padding: 22px 20px; display: flex; justify-content: space-between; align-items: center; }
+h1 { font-size: 22px; } h2 { font-size: 20px; margin-bottom: 14px; }
+main { padding: 20px; max-width: 980px; margin: auto; } section { display: none; } section.on { display: block; }
+nav { position: fixed; inset: auto 0 0; background: #fff; display: flex; border-top: 1px solid #d5ded9; }
+nav button { flex: 1; padding: 20px 4px; border: 0; background: none; font: 600 15px system-ui, Roboto; color: #6b7c74; }
+nav button.on { color: var(--v); box-shadow: inset 0 3px var(--v); }
+.g { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.p { background: #fff; border: 0; border-radius: 14px; padding: 16px; text-align: left; font: inherit; }
+.p b { display: block; margin-top: 8px; } .p span { color: var(--v); font-weight: 700; } .e { font-size: 34px; line-height: 1; }
+.fila { display: flex; justify-content: space-between; background: #fff; padding: 15px 16px; border-radius: 12px; margin-bottom: 8px; }
+.poco { color: #b8480c; font-weight: 700; }
+input { width: 100%; padding: 14px; font: inherit; border: 1px solid #c3d0c9; border-radius: 12px; margin-bottom: 14px; }
+.cobrar { width: 100%; margin-top: 16px; padding: 18px; background: var(--v); color: #fff; border: 0; border-radius: 14px; font: 700 18px system-ui, Roboto; }
+.total { font-size: 44px; font-weight: 800; color: var(--v); } .barras { display: flex; align-items: end; gap: 10px; height: 200px; background: #fff; padding: 18px; border-radius: 14px; margin-top: 16px; }
+.barras i { flex: 1; background: var(--v); border-radius: 8px 8px 0 0; }
+#ok { position: fixed; inset: 0; background: #0b7a5cf2; color: #fff; display: none; place-content: center; text-align: center; font-size: 28px; font-weight: 700; }
+#ok.on { display: grid; }
+</style>
+</head>
+<body>
+<header><h1>Mi Bodega</h1><strong id="cuenta">$0.00</strong></header>
+<main>
+  <section id="vender" class="on"><h2>Vender</h2><div class="g" id="prods"></div><button class="cobrar" id="cobrar">Cobrar</button></section>
+  <section id="inventario"><h2>Inventario</h2><input id="buscar" placeholder="Buscar producto"><div id="lista"></div></section>
+  <section id="reporte"><h2>Ventas de la semana</h2><div class="total">$428.50</div><p>32 ventas, 14 % más que la semana pasada</p><div class="barras"><i style="height:45%"></i><i style="height:60%"></i><i style="height:38%"></i><i style="height:72%"></i><i style="height:66%"></i><i style="height:95%"></i><i style="height:80%"></i></div></section>
+</main>
+<nav><button data-v="vender" class="on">Vender</button><button data-v="inventario">Inventario</button><button data-v="reporte">Reporte</button></nav>
+<div id="ok">Venta registrada<br>El inventario ya se actualizó</div>
+<script>
+const P = [['🌽', 'Harina de maíz', 1.2, 48], ['🍚', 'Arroz 1 kg', 1.1, 35], ['☕', 'Café 500 g', 5.4, 4], ['🧀', 'Queso blanco', 4.8, 9], ['🥚', 'Cartón de huevos', 5, 12], ['🥤', 'Refresco 2 L', 2.3, 3], ['🧼', 'Jabón de baño', 0.9, 60], ['🍝', 'Pasta 1 kg', 1.5, 27]];
+let total = 0; const $ = (s) => document.querySelector(s);
+const pinta = () => { $('#cuenta').textContent = '$' + total.toFixed(2); $('#cobrar').textContent = total ? 'Cobrar $' + total.toFixed(2) : 'Cobrar'; };
+$('#prods').innerHTML = P.map((p, i) => `<button class="p" data-i="${i}"><span class="e">${p[0]}</span><b>${p[1]}</b><span>$${p[2].toFixed(2)}</span></button>`).join('');
+$('#prods').onclick = (e) => { const b = e.target.closest('.p'); if (b) { total += P[b.dataset.i][2]; pinta(); } };
+const lista = (q = '') => $('#lista').innerHTML = P.filter((p) => p[1].toLowerCase().includes(q.toLowerCase())).map((p) => `<div class="fila"><span>${p[0]} ${p[1]}</span><span class="${p[3] < 5 ? 'poco' : ''}">${p[3]} und.</span></div>`).join('');
+lista(); $('#buscar').oninput = (e) => lista(e.target.value);
+$('#cobrar').onclick = () => { if (!total) return; $('#ok').classList.add('on'); setTimeout(() => { $('#ok').classList.remove('on'); total = 0; pinta(); }, 1400); };
+document.querySelectorAll('nav button').forEach((b) => b.onclick = () => { document.querySelectorAll('nav button, section').forEach((x) => x.classList.remove('on')); b.classList.add('on'); $('#' + b.dataset.v).classList.add('on'); });
+</script>
+</body>
+</html>

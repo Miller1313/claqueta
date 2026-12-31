@@ -1,0 +1,7 @@
+{
+  "name": "claqueta",
+  "private": true,
+  "type": "module",
+  "scripts": { "video": "node motor/grabar.mjs" },
+  "dependencies": { "fflate": "0.8.4", "playwright-core": "1.66.1" }
+}
