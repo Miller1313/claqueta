@@ -1,5 +1,6 @@
 // Oído de Claqueta: Whisper dentro del navegador. La biblioteca se carga de su distribución oficial en npm (jsDelivr), con versión fija.
-const cargar = async (opciones) => { const { pipeline, env } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.4.0'); env.allowLocalModels = false; env.backends.onnx.wasm.numThreads = 1; return pipeline('automatic-speech-recognition', 'onnx-community/whisper-tiny_timestamped', opciones); };
+const MODELO = `onnx-community/whisper-${new URL(self.location.href).searchParams.get('m') || 'tiny'}_timestamped`;
+const cargar = async (opciones) => { const { pipeline, env } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.4.0'); env.allowLocalModels = false; env.backends.onnx.wasm.numThreads = 1; return pipeline('automatic-speech-recognition', MODELO, opciones); };
 let listo;
 self.onmessage = async ({ data }) => {
   try {

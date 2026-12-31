@@ -9,7 +9,7 @@ async function a16k({ x }) { const c = new OfflineAudioContext(1, Math.ceil((x.l
 
 let obrero;
 function transcribir(audio, avisar, senal) {
-  obrero ||= new Worker(new URL('./transcribir.js', import.meta.url), { type: 'module' }); const w = obrero;
+  obrero ||= new Worker(new URL(`./transcribir.js?m=${new URLSearchParams(location.search).get('m') || 'tiny'}`, import.meta.url), { type: 'module' }); const w = obrero;
   return new Promise((ok, mal) => {
     let tope; const vida = () => { clearTimeout(tope); tope = setTimeout(() => fin(mal, new Error('Tardó demasiado.')), 180000); }, fin = (f, v) => { clearTimeout(tope); senal?.removeEventListener('abort', alto); w.onmessage = w.onerror = null; if (f === mal) { w.terminate(); obrero = null; } f(v); }, alto = () => fin(mal, new Error('Cancelado.'));
     senal?.addEventListener('abort', alto); vida();
@@ -17,9 +17,9 @@ function transcribir(audio, avisar, senal) {
     w.onerror = (e) => fin(mal, new Error(e.message || 'No se pudo iniciar.')); w.postMessage({ audio }, [audio.buffer]);
   });
 }
-/** Pone t0 y t1 a cada palabra. Devuelve { modo: 'exacto' | 'pausas', acierto }. */
+/** Pone t0 y t1 a cada palabra. Devuelve { modo: 'exacto' | 'pausas', acierto, oido }. */
 export async function sincronizar(palabras, audio, { avisar, senal } = {}) {
-  let acierto = null;
-  try { avisar?.('Preparando el oído…'); acierto = alinear(palabras, await transcribir(await a16k(audio), avisar, senal), audio.dur); if (acierto >= 0.35) return { modo: 'exacto', acierto }; } catch (e) { if (senal?.aborted) throw e; console.warn('Oído:', e.message); }
+  let acierto = null, oido = '';
+  try { avisar?.('Preparando el oído…'); const oidas = await transcribir(await a16k(audio), avisar, senal); oido = oidas.map((x) => x.texto.trim()).join(' ').slice(0, 400); acierto = alinear(palabras, oidas, audio.dur); if (acierto >= 0.35) return { modo: 'exacto', acierto, oido }; } catch (e) { if (senal?.aborted) throw e; console.warn('Oído:', e.message); }
   porPausas(palabras, audio.x, 44100); return { modo: 'pausas', acierto };
 }
