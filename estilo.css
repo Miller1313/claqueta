@@ -78,6 +78,12 @@ summary small { display: block; color: var(--gris); font-weight: 400; font-size:
 #gaFotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; align-content: start; } #gaFotos button { background: var(--hoja); border: 1.5px solid var(--linea); border-radius: 12px; padding: 0; overflow: hidden; cursor: pointer; color: var(--gris); font: 400 15px Instrument, sans-serif; } #gaFotos img { display: block; width: 100%; height: 110px; object-fit: cover; } #gaFotos small { display: block; font-size: 15px; padding: 6px; } #gaFotos .bajando { opacity: .5; }
 @media (max-width: 600px) { #galeria { border-radius: 0; } #gTaller .escenario { position: sticky; top: 0; z-index: 3; background: var(--tiza); margin: 0 -24px 20px; padding: 10px 24px; } #gCine { max-height: 34dvh; } }
 
+#grabadora { width: min(680px, 100vw); max-width: none; height: min(860px, 100dvh); max-height: none; border: 0; border-radius: 18px; padding: 20px; background: var(--tiza); color: inherit; } #grabadora[open] { display: flex; flex-direction: column; gap: 14px; } #grabadora::backdrop { background: rgba(16, 20, 42, .6); }
+#grTexto { flex: 1; min-height: 0; overflow-y: auto; background: var(--hoja); border: 1.5px solid var(--linea); border-radius: 14px; padding: 16px 18px 40vh; font-size: 25px; line-height: 1.4; } #grTexto p { padding: 8px 10px; margin: 0 -10px; border-radius: 10px; color: var(--gris); cursor: pointer; } #grTexto .ahora { background: var(--cinta); color: var(--tinta); font-weight: 600; } #grTexto .leido { opacity: .55; }
+.grEstado, #grRitmo { display: flex; align-items: center; gap: 12px; } #grNivel { flex: 1; } .grEstado output { font-variant-numeric: tabular-nums; } #grRitmo .btn { flex: 1; } #grVel { min-width: 58px; text-align: center; } #grMandos { display: flex; flex-direction: column; gap: 10px; } audio { width: 100%; }
+@media (max-width: 600px) { #grabadora { border-radius: 0; } }
+.novedad { display: flex; flex-direction: column; gap: 12px; background: var(--hoja); border: 2px solid var(--pizarra); border-radius: 14px; padding: 16px; margin-top: 16px; }
+
 /* Sistema */
 [data-vista=sistema] { padding-bottom: 130px; }
 #pasos { display: flex; gap: 8px; margin-bottom: 28px; } #pasos button { flex: 1; height: 44px; background: none; border: 0; padding: 0; font: 600 15px Instrument, sans-serif; color: var(--gris); cursor: pointer; border-bottom: 5px solid var(--linea); } #pasos button.hecho { border-color: var(--pizarra); } #pasos button[aria-current] { color: var(--tinta); border-color: var(--cinta); }

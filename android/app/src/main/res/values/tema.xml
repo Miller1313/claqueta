@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="pizarra">#1C2A5E</color>
+    <color name="tiza">#EEF1F8</color>
+    <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/pizarra</item>
+        <item name="android:statusBarColor">@color/pizarra</item>
+        <item name="android:navigationBarColor">@color/pizarra</item>
+        <item name="android:colorAccent">@color/pizarra</item>
+    </style>
+</resources>

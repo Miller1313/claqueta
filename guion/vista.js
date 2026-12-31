@@ -10,6 +10,7 @@ import { buscar, descargar, hayBancos, deBanco } from './bancos.js';
 import { leerAudio, sincronizar } from './oido.js';
 import { Pintor } from './pintor.js';
 import { ejemplo } from './ejemplo.js';
+import { abrirGrabadora } from './grabadora.js';
 
 const nuevo = { formato: 'horizontal', voz: null };
 let P = null, ocupado = false, tab = 'escenas', corriendo = false, listo = false, pos = 0, pista = null, version = 0, cancelar = null;
@@ -21,8 +22,9 @@ const elegir = (id, f) => { const e = $(id); e.onchange = () => { const l = [...
 
 // ── Pedir ───────────────────────────────────────────────────────────────
 opciones($('#gFormato'), [['horizontal', 'Horizontal (YouTube)'], ['vertical', 'Vertical (Shorts)']], () => nuevo.formato, (v) => { nuevo.formato = v; });
-const pintarVoz = () => { $('#gVozNota').textContent = nuevo.voz ? `Lista: ${nuevo.voz.name || 'tu narración'}` : 'Una grabación de tu voz o hecha con IA, leyendo el guion tal cual. También puedes ponerla después.'; $('#gVoz').textContent = nuevo.voz ? 'Cambiar narración' : 'Subir narración'; };
+const pintarVoz = () => { $('#gVozNota').textContent = nuevo.voz ? `Lista: ${nuevo.voz.name || 'tu narración'}` : 'Grábala aquí leyendo el guion en pantalla, o sube un audio tuyo o hecho con IA. También puedes ponerla después.'; $('#gVoz').textContent = nuevo.voz ? 'Subir otra narración' : 'Subir narración'; $('#gGrabar').textContent = nuevo.voz ? 'Grabar otra vez' : 'Grabar mi voz'; const o = $('#gOir'); if (o.src) URL.revokeObjectURL(o.src); o.hidden = !nuevo.voz; nuevo.voz ? (o.src = URL.createObjectURL(nuevo.voz)) : o.removeAttribute('src'); };
 $('#gVoz').onclick = () => elegir('#fVoz', (f) => { nuevo.voz = f; pintarVoz(); });
+$('#gGrabar').onclick = () => { const s = separar(limpiar($('#gTexto').value)); if (s.palabras.length < 12) { $('#gTexto').focus(); return avisar('Primero pega el guion que vas a leer.'); } $('#gOir').pause(); abrirGrabadora(s, (f) => { nuevo.voz = f; pintarVoz(); avisar('Grabación lista'); }); };
 $('#gTexto').oninput = () => { const n = separar(limpiar($('#gTexto').value)), s = n.palabras.length ? estimar(n.palabras) : 0; $('#gLargo').textContent = s ? `${n.palabras.length} palabras, unos ${reloj(s)}${s > MAX_SEGUNDOS ? '. Es demasiado largo: el máximo es de unos 3 minutos' : ''}` : 'Hasta unos 3 minutos. Lo que esté entre corchetes no se narra.'; };
 
 async function conCancelar(b, nota, f) {
@@ -162,9 +164,9 @@ $('#gaForma').onsubmit = (e) => { e.preventDefault(); $('#gaBuscar').blur(); if 
 const pintarAnimo = opciones($('#gAnimo'), Object.entries(NOMBRES_ANIMO), () => (P?.propia ? '' : P?.musica.animo), (v) => { P.propia = null; P.musica = { animo: v }; soloAudio(); });
 const pintarVolumen = opciones($('#gVolumen'), [['baja', 'Baja'], ['media', 'Media'], ['alta', 'Alta']], () => P?.volumen, (v) => { P.volumen = v; soloAudio(); });
 function soloAudio() { parar(); pista = null; guardar(); $('#gCancionNota').textContent = P.propia ? 'Suena tu canción. Si vas a publicar el video, asegúrate de tener permiso para usarla.' : 'Las canciones de aquí son originales, sin derechos de autor.'; }
-const estadoVoz = () => { const s = P.sinc; $('#gVozEstado').textContent = !P.voz ? 'Sin narración: los tiempos son aproximados. Al subirla, todo se acomoda a tu voz.' : P.ejemplo ? 'Voz de prueba hecha por computadora.' : s?.modo === 'exacto' ? `Sincronizada palabra por palabra (reconoció el ${Math.round(s.acierto * 100)} % del guion).` : s?.acierto != null ? `El audio no se parece mucho al guion. Revisa que sea el correcto: los tiempos quedaron aproximados.${s.oido ? ` Se oyó: «${s.oido}»` : ''}` : 'Sincronizada solo por las pausas de tu voz, porque no se pudo reconocer palabra por palabra. Revisa tu internet y toca «Sincronizar otra vez».'; $('#gSinc').hidden = !P.voz; $('#gOtraVoz').textContent = P.voz ? 'Cambiar narración' : 'Subir narración'; };
+const estadoVoz = () => { const s = P.sinc; $('#gVozEstado').textContent = !P.voz ? 'Sin narración: los tiempos son aproximados. Al subirla, todo se acomoda a tu voz.' : P.ejemplo ? 'Voz de prueba hecha por computadora.' : s?.modo === 'exacto' ? `Sincronizada palabra por palabra (reconoció el ${Math.round(s.acierto * 100)} % del guion).` : s?.acierto != null ? `El audio no se parece mucho al guion. Revisa que sea el correcto: los tiempos quedaron aproximados.${s.oido ? ` Se oyó: «${s.oido}»` : ''}` : 'Sincronizada solo por las pausas de tu voz, porque no se pudo reconocer palabra por palabra. Revisa tu internet y toca «Sincronizar otra vez».'; $('#gSinc').hidden = !P.voz; $('#gOtraVoz').textContent = P.voz ? 'Subir otra narración' : 'Subir narración'; $('#gGrabarOtra').textContent = P.voz ? 'Grabar otra vez' : 'Grabar mi voz'; };
 const resinc = (b, voz) => conCancelar(b, $('#gSincNota'), async (o) => { await conVoz(P, voz, o); P.ejemplo = false; pista = null; }).then((si) => { if (!si) return; estadoVoz(); cambio(); });
-$('#gOtraVoz').onclick = () => elegir('#fVoz', (f) => { P.ejemplo = false; resinc($('#gOtraVoz'), f); }); $('#gSinc').onclick = () => resinc($('#gSinc'), P.voz);
+$('#gOtraVoz').onclick = () => elegir('#fVoz', (f) => { P.ejemplo = false; resinc($('#gOtraVoz'), f); }); $('#gGrabarOtra').onclick = () => { if (ocupado) return; parar(); abrirGrabadora(P, (f) => { P.ejemplo = false; resinc($('#gGrabarOtra'), f); }); }; $('#gSinc').onclick = () => resinc($('#gSinc'), P.voz);
 $('#gCancion').onclick = () => elegir('#fCancionG', async (f) => { if (f.size > 30 * 1048576) return avisar('La canción pesa más de 30 MB.'); try { await leerAudio(f); P.propia = f; } catch (e) { return avisar(e.message); } pintarAnimo(); soloAudio(); });
 $('#gSubs').onchange = (e) => { P.subtitulos = e.target.checked; guardar(); mostrar(); }; $('#gEfectos').onchange = (e) => { P.efectos = e.target.checked; soloAudio(); };
 

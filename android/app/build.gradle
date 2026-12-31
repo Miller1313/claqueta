@@ -1,0 +1,12 @@
+import groovy.json.JsonSlurper
+plugins { id 'com.android.application' }
+def v = new JsonSlurper().parse(file('../../app/version.json')) // la misma ficha que lee la web para avisar
+android {
+    namespace 'com.miller.claqueta'
+    compileSdk 35
+    defaultConfig { applicationId 'com.miller.claqueta'; minSdk 26; targetSdk 34; versionCode v.version; versionName v.nombre }
+    signingConfigs { release { storeFile file(System.getenv('FIRMA') ?: 'falta.jks'); storePassword System.getenv('FIRMA_CLAVE'); keyAlias 'claqueta'; keyPassword System.getenv('FIRMA_CLAVE') } }
+    buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds false }
+}

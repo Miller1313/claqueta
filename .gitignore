@@ -1,2 +1,5 @@
 node_modules/
 pruebas/
+android/.gradle/
+android/**/build/
+*.jks

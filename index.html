@@ -38,6 +38,7 @@
   <nav class="menu" aria-label="Más">
     <a href="#videos">Mis videos</a>
     <a href="#ajustes">Ajustes <span id="estadoIA"></span></a>
+    <div id="apk"></div>
   </nav>
 </main>
 
@@ -99,7 +100,7 @@
   <div id="gPedir" class="columna">
     <h2>Pega tu guion</h2>
     <div class="campo"><textarea id="gTexto" rows="9" maxlength="9000" aria-label="Guion" aria-describedby="gLargo" placeholder="Este es el Sahara, el desierto cálido más grande del planeta. Aquí vive el camello…"></textarea><p id="gLargo" class="nota"></p></div>
-    <div class="campo"><span>Narración</span><button class="btn claro ancho" id="gVoz">Subir narración</button><p id="gVozNota" class="nota"></p></div>
+    <div class="campo"><span>Narración</span><button class="btn ancho" id="gGrabar">Grabar mi voz</button><button class="btn claro ancho" id="gVoz">Subir narración</button><audio id="gOir" controls hidden></audio><p id="gVozNota" class="nota"></p></div>
     <div class="campo"><span>Formato</span><div class="opciones" id="gFormato" aria-label="Formato"></div></div>
     <label class="casilla"><input type="checkbox" id="gClips" checked>Usar clips de video en los fondos (gasta más datos)</label>
     <p id="gBancos" class="nota">Sin clave de Pexels o Pixabay las imágenes salen dibujadas. <a href="#ajustes">Agrega una gratis en Ajustes</a> para que salgan con fotos reales.</p>
@@ -125,7 +126,7 @@
         <button class="btn claro ancho" id="gVarias">Subir varias por su nombre</button>
       </section>
       <section data-gpanel="audio" hidden>
-        <div class="campo"><span>Narración</span><p id="gVozEstado" class="nota"></p><button class="btn claro ancho" id="gOtraVoz">Subir narración</button><button class="btn claro ancho" id="gSinc">Sincronizar otra vez</button><p id="gSincNota" role="status" class="nota"></p></div>
+        <div class="campo"><span>Narración</span><p id="gVozEstado" class="nota"></p><button class="btn ancho" id="gGrabarOtra">Grabar mi voz</button><button class="btn claro ancho" id="gOtraVoz">Subir narración</button><button class="btn claro ancho" id="gSinc">Sincronizar otra vez</button><p id="gSincNota" role="status" class="nota"></p></div>
         <div class="campo"><span>Música</span><div class="opciones" id="gAnimo" aria-label="Música"></div><button class="btn claro ancho" id="gCancion">Usar mi propia canción</button><p id="gCancionNota" class="nota"></p></div>
         <div class="campo"><span>Volumen de la música</span><div class="opciones tres" id="gVolumen" aria-label="Volumen de la música"></div></div>
         <label class="casilla"><input type="checkbox" id="gEfectos">Efectos de sonido</label>
@@ -141,6 +142,15 @@
     </div>
   </div>
 </main>
+
+<dialog id="grabadora" aria-labelledby="grTitulo">
+  <div class="gaTope"><h2 id="grTitulo">Graba tu voz</h2><button type="button" class="btn claro" id="grCerrar">Cerrar</button></div>
+  <div id="grTexto" tabindex="0" aria-label="Guion para leer"></div>
+  <div class="grEstado"><progress id="grNivel" max="1" value="0" aria-label="Nivel del micrófono"></progress><output id="grReloj">0:00</output></div>
+  <div id="grRitmo"><button type="button" class="btn claro" id="grLento">Más lento</button><output id="grVel"></output><button type="button" class="btn claro" id="grRapido">Más rápido</button></div>
+  <p id="grNota" role="status" class="nota"></p>
+  <div id="grMandos"></div>
+</dialog>
 
 <dialog id="galeria" aria-labelledby="gaTitulo">
   <div class="gaTope"><h2 id="gaTitulo"></h2><button type="button" class="btn claro" id="gaCerrar">Cerrar</button></div>

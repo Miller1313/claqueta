@@ -29,6 +29,10 @@ export function avisar(t) { const a = $('#aviso'); a.textContent = t; a.classLis
 /** Video terminado con sus botones. */
 export function fichaVideo(blob, nombre) {
   const url = URL.createObjectURL(blob), archivo = new File([blob], nombreArchivo(nombre) + '.mp4', { type: 'video/mp4' });
+  if (window.ClaquetaApp) {
+    const guardar = (compartir, listo) => async (e) => { const b = e.currentTarget, t = b.textContent; b.disabled = true; b.textContent = 'Guardando…'; try { await (await import('./apk.js')).guardarEnTelefono(archivo, compartir); avisar(listo); } catch (x) { avisar(x.message); } b.disabled = false; b.textContent = t; };
+    return crear('div', { className: 'ficha' }, crear('video', { src: url, controls: true, playsInline: true }), boton('Compartir', guardar(true, 'También quedó en Películas/Claqueta'), 'btn'), boton('Guardar en el teléfono', guardar(false, 'Guardado en Películas/Claqueta')));
+  }
   return crear('div', { className: 'ficha' }, crear('video', { src: url, controls: true, playsInline: true }),
     navigator.canShare?.({ files: [archivo] }) && boton('Compartir', () => navigator.share({ files: [archivo] }).catch(() => {}), 'btn'),
     boton('Descargar', () => crear('a', { href: url, download: archivo.name }).click(), navigator.canShare ? 'btn claro' : 'btn'));

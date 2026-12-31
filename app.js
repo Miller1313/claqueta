@@ -7,6 +7,7 @@ import * as idea from './idea/vista.js';
 import * as guion from './guion/vista.js';
 import { BANCOS, clavesBancos, guardarBancos, probarBanco } from './guion/bancos.js';
 import * as promo from './promo.js';
+import { revisarApk } from './apk.js';
 
 // La versión anterior guardaba aquí la clave de GitHub: ya no se usa. La de Gemini se conserva.
 const vieja = memoria.leer('conexion');
@@ -59,7 +60,8 @@ function pintarAjustes() {
       crear('a', { className: 'btn claro ancho', style: 'display:block', href: B.enlace, target: '_blank', rel: 'noopener noreferrer', textContent: 'Conseguir mi clave gratis' }), crear('label', {}, 'Pega tu clave', clave),
       boton('Guardar y probar', async (e) => { const b = e.currentTarget, k = clave.value.trim(); guardarBancos({ ...clavesBancos(), [id]: k }); estado.textContent = k ? 'Clave guardada' : B.costo; nota.className = 'nota'; if (!k) { nota.textContent = 'Clave borrada.'; return; } b.disabled = true; nota.textContent = 'Probando…'; try { await probarBanco(id, k); nota.className = 'bien'; nota.textContent = `${B.nombre} funciona.`; } catch (z) { nota.className = 'mal'; nota.textContent = z.message; } b.disabled = false; }, 'btn ancho'), nota);
   }));
-  $('#invitacion').replaceChildren(crear('p', { className: 'nota', textContent: puedeGrabar() ? 'Ya puedes promocionar sistemas.' : 'Para promocionar sistemas necesitas el enlace de invitación de quien te compartió Claqueta. Las ideas funcionan sin invitación.' }));
+  $('#invitacion').replaceChildren(crear('p', { className: 'nota', textContent: puedeGrabar() ? 'Ya puedes promocionar sistemas.' : 'Para promocionar sistemas necesitas el enlace de invitación de quien te compartió Claqueta. Los guiones y las ideas funcionan sin invitación.' }));
+  if (!puedeGrabar()) { const enlace = crear('input', { type: 'url', autocomplete: 'off', placeholder: 'https://…#invitacion=…' }); $('#invitacion').append(crear('label', { style: 'margin-top:16px' }, 'Pega tu enlace de invitación', enlace), boton('Activar invitación', () => { const m = enlace.value.match(/invitacion=([\w-]+)/); m ? (location.hash = `invitacion=${m[1]}`) : avisar('Ese enlace no es una invitación de Claqueta.'); }, 'btn claro ancho')); }
 }
 
 // ── Mis videos ──────────────────────────────────────────────────────────
@@ -104,3 +106,4 @@ async function pintarAdmin(clave) {
 }
 
 navegar();
+revisarApk();
