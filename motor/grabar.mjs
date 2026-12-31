@@ -61,8 +61,11 @@ function compilar(sitio, inicio) {
   const crudo = !fs.existsSync(html) || /src=["']\/?(\.\/)?src\/[^"']+\.(jsx?|tsx?)["']/.test(fs.readFileSync(html, 'utf8'));
   if (!crudo || !JSON.parse(fs.readFileSync(pj, 'utf8')).scripts?.build) return null;
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/TOKEN|SECRET|^GITHUB|^ACTIONS/.test(k)));
+  const casa = path.join(TMP, 'casa');
+  if (process.env.GITHUB_ACTIONS) { fs.mkdirSync(casa); fs.chmodSync(TMP, 0o755); spawnSync('sudo', ['chown', '-R', 'nobody', sitio, casa]); }
   for (const args of [['install', '--no-audit', '--no-fund'], ['run', 'build']]) {
-    const r = spawnSync('npm', args, { cwd: base, env, encoding: 'utf8', timeout: 8 * 60000 });
+    // En GitHub el código ajeno se compila con un usuario sin acceso a las claves del trabajo.
+    const r = process.env.GITHUB_ACTIONS ? spawnSync('sudo', ['-u', 'nobody', 'env', '-i', `PATH=${process.env.PATH}`, `HOME=${casa}`, 'npm', ...args], { cwd: base, encoding: 'utf8', timeout: 8 * 60000 }) : spawnSync('npm', args, { cwd: base, env, encoding: 'utf8', timeout: 8 * 60000 });
     if (r.status !== 0) throw new Error(`No se pudo compilar el proyecto (npm ${args[0]}): ${(r.stderr || r.stdout || '').trim().slice(-400)}`);
   }
   for (const d of ['dist', 'build', 'out', 'www']) if (fs.existsSync(path.join(base, d, 'index.html'))) return path.join(base, d);

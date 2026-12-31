@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com https://generativelanguage.googleapis.com; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' data: https://*.workers.dev https://generativelanguage.googleapis.com https://openrouter.ai https://api.deepseek.com https://api.anthropic.com https://api.openai.com; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; worker-src blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#1c2a5e">
-<meta name="description" content="Convierte el código de tu sistema en un video promocional">
+<meta name="description" content="Crea videos animados desde una idea o promociona tu sistema">
 <title>Claqueta</title>
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="icono.png">
@@ -13,166 +14,181 @@
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-<header class="claqueta">
+<header class="tope">
   <div class="brazo" id="brazo" aria-hidden="true"></div>
   <div class="barra">
-    <h1>Claqueta</h1>
-    <button class="plano" id="abrirVideos">Mis videos</button>
-    <button class="plano" id="abrirConexion">Conexión</button>
+    <a href="#inicio" id="volver" aria-label="Volver al inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <h1 id="titulo">Claqueta</h1>
   </div>
-  <nav aria-label="Pasos">
-    <ol id="pasos">
-      <li><button data-paso="1">Sistema</button></li>
-      <li><button data-paso="2">Guion</button></li>
-      <li><button data-paso="3">Estilo</button></li>
-      <li><button data-paso="4">Video</button></li>
-    </ol>
-  </nav>
 </header>
 
-<main id="mesa">
-  <div id="hoja">
-    <section data-hoja="1" aria-labelledby="t1">
-      <h2 id="t1">¿Qué sistema vas a promocionar?</h2>
-      <div class="opciones tres" role="radiogroup" aria-label="Origen" id="origen"></div>
-
-      <div data-si="archivos">
-        <div class="soltar" id="soltar">
-          <p><strong>Sube tu .zip o tus archivos</strong></p>
-          <p class="nota">HTML, CSS, JS, imágenes. También proyectos de React o Vite.</p>
-          <div class="fila centrada">
-            <button class="btn" id="elegirArchivos">Elegir archivos</button>
-            <button class="btn claro" id="elegirCarpeta">Elegir carpeta</button>
-          </div>
-        </div>
-        <button class="enlace" id="ejemplo">Probar con un sistema de ejemplo</button>
-        <div id="cargado" hidden>
-          <p id="resumen" class="bien"></p>
-          <label>Página que se abre primero<select id="inicio"></select></label>
-        </div>
-      </div>
-      <div data-si="enlace">
-        <label>Enlace del sistema<input id="enlace" type="url" inputmode="url" placeholder="https://misistema.netlify.app"></label>
-        <p class="nota">Para sistemas en PHP, con base de datos o ya publicados. Debe abrir sin estar en tu red local.</p>
-      </div>
-      <div data-si="capturas">
-        <div class="soltar"><p><strong>Sube las capturas en orden</strong></p><p class="nota">Una por escena. Sirve para apps Android (APK) y programas de PC.</p><button class="btn" id="elegirCapturas">Elegir capturas</button></div>
-        <div id="miniaturas" class="miniaturas"></div>
-      </div>
-
-      <div class="dos">
-        <label>Nombre del sistema<input id="nombre" maxlength="40" autocomplete="off"></label>
-        <label>Se grabará como<select id="pantalla"><option value="telefono">Teléfono</option><option value="pc">Computadora</option></select></label>
-      </div>
-      <label>¿Qué hace y para quién es? <span class="nota">(opcional, ayuda a la IA)</span><textarea id="descripcion" rows="3" maxlength="800" placeholder="Controla ventas e inventario de bodegas. Funciona sin internet."></textarea></label>
-
-      <details id="acceso" data-no="capturas">
-        <summary>Mi sistema pide usuario o empieza vacío</summary>
-        <p class="nota">Estos pasos se hacen antes de grabar y no salen en el video. Usa un usuario de prueba, nunca datos de clientes.</p>
-        <div id="previas"></div>
-        <label>Datos de ejemplo <span class="nota">(código JavaScript que se ejecuta antes de abrir, por ejemplo localStorage)</span><textarea id="preparacion" class="codigo" rows="4" spellcheck="false"></textarea></label>
-      </details>
-    </section>
-
-    <section data-hoja="2" aria-labelledby="t2" hidden>
-      <h2 id="t2">Guion</h2>
-      <div class="fila" id="ia">
-        <button class="btn" id="escribirIA">Escribir el guion con IA</button>
-        <button class="btn claro" id="escribirSolo">Armarlo sin IA</button>
-      </div>
-      <p id="iaNota" class="nota" role="status"></p>
-      <label>Frase de entrada<input id="gancho" maxlength="90" placeholder="¿Todavía anotas las ventas en un cuaderno?"></label>
-      <label>Lema<input id="lema" maxlength="90" placeholder="Vende rápido y controla tu inventario"></label>
-      <h3>Escenas</h3>
-      <p class="nota" id="notaEscenas"></p>
-      <div id="escenas"></div>
-      <button class="btn claro" id="masEscena">Agregar escena</button>
-      <h3>Beneficios</h3>
-      <p class="nota">Hasta 4, uno por línea.</p>
-      <textarea id="beneficios" rows="4" aria-label="Beneficios"></textarea>
-      <h3>Cierre</h3>
-      <label>Frase final<input id="cierreTitulo" maxlength="70" placeholder="Empieza a vender mejor"></label>
-      <div class="dos">
-        <label>Texto del botón<input id="cierreBoton" maxlength="28" placeholder="Pide tu demo"></label>
-        <label>Precio u oferta <span class="nota">(opcional)</span><input id="cierrePrecio" maxlength="50" placeholder="Desde $10 al mes"></label>
-      </div>
-      <label>Contacto<input id="cierreContacto" maxlength="70" placeholder="WhatsApp 0412 000 0000"></label>
-    </section>
-
-    <section data-hoja="3" aria-labelledby="t3" hidden>
-      <h2 id="t3">Estilo</h2>
-      <div class="opciones tres" role="radiogroup" aria-label="Estilo del video" id="estilo"></div>
-      <div class="dos">
-        <label>Color de la marca<span class="color"><input type="color" id="color"><output id="colorTexto"></output></span></label>
-        <div class="campo"><span>Logo <span class="nota">(opcional)</span></span><div class="fila"><button class="btn claro" id="elegirLogo">Elegir logo</button><button class="enlace" id="quitarLogo" hidden>Quitar</button></div></div>
-      </div>
-      <h3>Formato</h3>
-      <div class="opciones" role="radiogroup" aria-label="Formato" id="formato"></div>
-      <h3>Duración</h3>
-      <div class="opciones tres" role="radiogroup" aria-label="Duración" id="duracion"></div>
-      <h3>Música</h3>
-      <div class="opciones" role="radiogroup" aria-label="Música" id="musica"></div>
-      <p class="nota">Las tres pistas son originales y libres de derechos.</p>
-    </section>
-
-    <section data-hoja="4" aria-labelledby="t4" hidden>
-      <h2 id="t4">Video</h2>
-      <div id="listaRevision"></div>
-      <div id="progreso" hidden>
-        <p id="pasoActual" role="status"></p>
-        <progress id="barra" max="100" value="0"></progress>
-        <p class="nota">Tarda unos minutos. Puedes cerrar esta página: el video quedará en «Mis videos».</p>
-      </div>
-      <div id="resultado" hidden></div>
-    </section>
-  </div>
-
-  <aside id="monitor" aria-label="Vista previa">
-    <div id="visor"><iframe id="compositor" title="Vista previa del video" src="video/compositor.html" tabindex="-1"></iframe></div>
-    <div class="mandos">
-      <button id="reproducir" class="btn claro">Reproducir</button>
-      <input type="range" id="linea" min="0" max="1000" value="0" aria-label="Posición">
-      <output id="reloj">0:00</output>
-    </div>
-    <p class="nota">Las pantallas reales aparecen en el video final.</p>
-  </aside>
+<!-- Inicio -->
+<main data-vista="inicio">
+  <h2>¿Qué video hacemos hoy?</h2>
+  <a class="puerta idea" href="#idea">
+    <video src="idea/muestra.mp4" muted loop playsinline autoplay preload="metadata" aria-hidden="true"></video>
+    <span><strong>Crear desde una idea</strong>Escribe lo que imaginas y cámbiale los personajes por tus fotos.</span>
+  </a>
+  <a class="puerta sistema" href="#sistema">
+    <span><strong>Promocionar un sistema</strong>Sube el código o el enlace y sale un video con sus pantallas reales.</span>
+  </a>
+  <nav class="menu" aria-label="Más">
+    <a href="#videos">Mis videos</a>
+    <a href="#ajustes">Ajustes <span id="estadoIA"></span></a>
+  </nav>
 </main>
 
-<footer id="pie">
-  <button class="btn claro" id="atras">Atrás</button>
-  <button class="btn" id="siguiente">Siguiente</button>
-</footer>
+<!-- Desde una idea -->
+<main data-vista="idea" hidden>
+  <div id="pedir" class="columna">
+    <h2>Cuéntame tu idea</h2>
+    <textarea id="idea" rows="5" maxlength="1500" aria-label="Tu idea" placeholder="Un dinosaurio saltando de edificio en edificio, agarrando monedas, con música animada"></textarea>
+    <div class="campo"><span>Formato</span><div class="opciones tres" id="iFormato" aria-label="Formato"></div></div>
+    <div class="campo"><span>Duración</span><div class="opciones tres" id="iDur" aria-label="Duración"></div></div>
+    <button class="btn crear ancho" id="crearIdea">Crear animación</button>
+    <button class="btn claro ancho" id="verEjemplo">Ver el ejemplo del dinosaurio</button>
+    <p id="ideaNota" role="status" class="nota"></p>
+  </div>
 
-<dialog id="dConexion">
-  <form method="dialog">
-    <h2>Conexión</h2>
-    <p>Se guarda solo en este navegador.</p>
-    <h3>GitHub, para crear los videos</h3>
-    <ol class="guia">
-      <li><a id="crearClave" target="_blank" rel="noopener">Abre esta página de GitHub</a>.</li>
-      <li>En «Repository access» marca «Only select repositories» y elige <strong>claqueta-videos</strong>.</li>
-      <li>En «Permissions» agrega «Contents» con «Read and write».</li>
-      <li>Pulsa «Generate token», cópialo y pégalo aquí.</li>
-    </ol>
-    <label>Clave de GitHub<input id="token" type="password" autocomplete="off" placeholder="github_pat_…"></label>
-    <label>Repositorio de los videos<input id="repo" autocomplete="off" spellcheck="false"></label>
-    <h3>Gemini, para escribir el guion (opcional)</h3>
-    <p class="nota">Crea una clave gratis en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>. En el plan gratis Google usa lo que recibe para mejorar sus productos: Claqueta oculta las claves y contraseñas que reconoce en tu código antes de enviarlo.</p>
-    <label>Clave de Gemini<input id="gemini" type="password" autocomplete="off"></label>
-    <p id="pruebaConexion" role="status"></p>
-    <div class="fila"><button class="btn" id="guardarConexion" value="no">Guardar y probar</button><button class="btn claro" value="cerrar">Cerrar</button></div>
-  </form>
-</dialog>
+  <div id="taller" hidden>
+    <div class="escenario">
+      <canvas id="cine" aria-label="Vista previa de la animación"></canvas>
+      <div class="mandos">
+        <button id="iPlay" class="btn claro">Reproducir</button>
+        <input type="range" id="iLinea" min="0" max="1000" value="0" aria-label="Posición">
+        <output id="iReloj">0:00</output>
+      </div>
+    </div>
+    <div class="columna">
+      <div class="pestanas" role="tablist" id="pestanas"></div>
+      <section data-panel="piezas">
+        <p class="nota">Toca una pieza para cambiarla por tu imagen. Lo que no cambies se queda con su dibujo.</p>
+        <div id="piezas" class="lista"></div>
+        <button class="btn claro ancho" id="varias">Subir varias por su nombre</button>
+      </section>
+      <section data-panel="cambios" hidden>
+        <label>¿Qué le cambiamos?<textarea id="cambio" rows="3" maxlength="800" placeholder="Que salte más alto y sea de noche"></textarea></label>
+        <button class="btn ancho" id="aplicarCambio">Aplicar cambio</button>
+        <button class="btn claro ancho" id="deshacer" hidden>Deshacer el último cambio</button>
+        <p id="cambioNota" role="status" class="nota"></p>
+      </section>
+      <section data-panel="musica" hidden>
+        <div class="opciones" id="iAnimo" aria-label="Música"></div>
+        <button class="btn claro ancho" id="subirCancion">Usar mi propia canción</button>
+        <p id="cancionNota" class="nota">Las canciones de aquí son originales, sin derechos de autor.</p>
+      </section>
+      <div class="final">
+        <button class="btn crear ancho" id="crearMP4">Crear video</button>
+        <div id="iProgreso" hidden><p id="iPaso" role="status"></p><progress id="iBarra" max="1" value="0"></progress><p class="nota">Deja esta pantalla abierta hasta que termine.</p><button class="btn claro ancho" id="iCancelar">Cancelar</button></div>
+        <div id="iResultado"></div>
+        <button class="enlace" id="otraIdea">Empezar otra idea</button>
+      </div>
+    </div>
+  </div>
+</main>
 
-<dialog id="dVideos">
-  <form method="dialog"><div class="fila separada"><h2>Mis videos</h2><button class="btn claro" value="cerrar">Cerrar</button></div></form>
-  <div id="videos"></div>
-</dialog>
+<!-- Promocionar un sistema -->
+<main data-vista="sistema" hidden>
+  <nav id="pasos" aria-label="Pasos"></nav>
+  <div id="mesa">
+    <div id="hoja">
+      <section data-hoja="1">
+        <h2>¿Qué sistema es?</h2>
+        <div class="opciones tres" id="origen" aria-label="Origen"></div>
+        <div data-si="archivos" class="grupo">
+          <div class="soltar" id="soltar">
+            <button class="btn ancho" id="elegirArchivos">Elegir .zip o archivos</button>
+            <button class="btn claro ancho soloPC" id="elegirCarpeta">Elegir carpeta</button>
+          </div>
+          <div id="cargado" class="grupo" hidden><p id="resumen" class="bien"></p><label>Página que se abre primero<select id="inicio"></select></label></div>
+          <button class="enlace" id="ejemplo">Probar con un sistema de ejemplo</button>
+        </div>
+        <div data-si="enlace" class="grupo">
+          <label>Enlace del sistema<input id="enlace" type="url" inputmode="url" placeholder="https://misistema.netlify.app"></label>
+          <p class="nota">Úsalo para sistemas en PHP o ya publicados.</p>
+        </div>
+        <div data-si="capturas" class="grupo">
+          <button class="btn ancho" id="elegirCapturas">Elegir capturas en orden</button>
+          <p class="nota">Una por escena. Úsalo para apps de Android y programas de PC.</p>
+          <div id="miniaturas" class="miniaturas"></div>
+        </div>
+        <label>Nombre<input id="nombre" maxlength="40" autocomplete="off"></label>
+        <label>¿Qué hace y para quién es?<textarea id="descripcion" rows="3" maxlength="800" placeholder="Controla ventas e inventario de bodegas. Funciona sin internet."></textarea></label>
+        <label>Se grabará como<select id="pantalla"><option value="telefono">Teléfono</option><option value="pc">Computadora</option></select></label>
+        <details id="acceso" data-no="capturas">
+          <summary>Pide usuario o empieza vacío</summary>
+          <p class="nota">Estos pasos se hacen antes de grabar y no salen en el video. Usa un usuario de prueba, nunca datos de clientes.</p>
+          <div id="previas"></div>
+          <label>Datos de ejemplo en JavaScript<textarea id="preparacion" class="codigo" rows="4" spellcheck="false"></textarea></label>
+        </details>
+      </section>
 
-<input type="file" id="fArchivos" multiple hidden>
-<input type="file" id="fCarpeta" webkitdirectory multiple hidden>
-<input type="file" id="fCapturas" multiple accept="image/*" hidden>
-<input type="file" id="fLogo" accept="image/*" hidden>
+      <section data-hoja="2" hidden>
+        <h2>Guion</h2>
+        <button class="btn ancho" id="escribirIA">Escribirlo con IA</button>
+        <button class="btn claro ancho" id="escribirSolo">Armarlo sin IA</button>
+        <p id="iaNota" class="nota" role="status"></p>
+        <details open><summary>Inicio</summary>
+          <label>Frase de entrada<input id="gancho" maxlength="90" placeholder="¿Todavía anotas en un cuaderno?"></label>
+          <label>Lema<input id="lema" maxlength="90" placeholder="Vende rápido y controla tu inventario"></label>
+        </details>
+        <details open><summary>Escenas</summary>
+          <p class="nota" id="notaEscenas"></p>
+          <div id="escenas" class="lista"></div>
+          <button class="btn claro ancho" id="masEscena">Agregar escena</button>
+        </details>
+        <details><summary>Beneficios</summary><p class="nota">Hasta 4, uno por línea.</p><textarea id="beneficios" rows="4" aria-label="Beneficios"></textarea></details>
+        <details><summary>Cierre y contacto</summary>
+          <label>Frase final<input id="cierreTitulo" maxlength="70" placeholder="Empieza a vender mejor"></label>
+          <label>Texto del botón<input id="cierreBoton" maxlength="28" placeholder="Pide tu demo"></label>
+          <label>Precio u oferta<input id="cierrePrecio" maxlength="50" placeholder="Desde $10 al mes"></label>
+          <label>Contacto<input id="cierreContacto" maxlength="70" placeholder="WhatsApp 0412 000 0000"></label>
+        </details>
+      </section>
+
+      <section data-hoja="3" hidden>
+        <h2>Estilo</h2>
+        <div class="opciones tres" id="estilo" aria-label="Estilo del video"></div>
+        <div class="campo"><span>Color de la marca</span><span class="color"><input type="color" id="color" aria-label="Color de la marca"><output id="colorTexto"></output></span></div>
+        <div class="campo"><span>Logo</span><button class="btn claro" id="elegirLogo">Elegir logo</button><button class="enlace" id="quitarLogo" hidden>Quitar logo</button></div>
+        <div class="campo"><span>Formato</span><div class="opciones" id="formato" aria-label="Formato"></div></div>
+        <div class="campo"><span>Duración</span><div class="opciones tres" id="duracion" aria-label="Duración"></div></div>
+        <div class="campo"><span>Música</span><div class="opciones" id="musica" aria-label="Música"></div></div>
+      </section>
+
+      <section data-hoja="4" hidden>
+        <h2>Revisar y crear</h2>
+        <div id="listaRevision"></div>
+        <div id="progreso" class="grupo" hidden><p id="pasoActual" role="status"></p><progress id="barra" max="100" value="0"></progress><p class="nota">Tarda unos minutos. Puedes cerrar esta página: el video quedará en «Mis videos».</p></div>
+        <div id="resultado" class="grupo" hidden></div>
+      </section>
+    </div>
+    <aside id="monitor" aria-label="Vista previa">
+      <div id="visor"><iframe id="compositor" title="Vista previa del video" src="video/compositor.html" tabindex="-1"></iframe></div>
+      <div class="mandos"><button id="reproducir" class="btn claro">Reproducir</button><input type="range" id="linea" min="0" max="1000" value="0" aria-label="Posición"><output id="reloj">0:00</output></div>
+      <p class="nota">Las pantallas reales aparecen en el video final.</p>
+    </aside>
+  </div>
+  <footer id="pie"><button class="btn claro" id="atras">Atrás</button><button class="btn" id="siguiente">Siguiente</button></footer>
+</main>
+
+<main data-vista="videos" hidden><div class="columna"><h2>Mis videos</h2><div id="videos" class="lista"></div></div></main>
+
+<main data-vista="ajustes" hidden>
+  <div class="columna">
+    <h2>Tus claves de IA</h2>
+    <p class="nota">Con una basta. Se guardan solo en este navegador.</p>
+    <div id="proveedores" class="lista"></div>
+    <label>Usar primero<select id="primera"></select></label>
+    <div id="invitacion"></div>
+  </div>
+</main>
+
+<main data-vista="admin" hidden><div class="columna" id="admin"></div></main>
+
+<div id="aviso" role="status"></div>
+<input type="file" id="fArchivos" multiple hidden><input type="file" id="fCarpeta" webkitdirectory multiple hidden><input type="file" id="fCapturas" multiple accept="image/*" hidden><input type="file" id="fLogo" accept="image/*" hidden>
+<input type="file" id="fPieza" accept="image/*" hidden><input type="file" id="fVarias" accept="image/*" multiple hidden><input type="file" id="fCancion" accept="audio/*" hidden>
 <script type="module" src="app.js"></script>
 </body>
 </html>
